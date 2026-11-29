@@ -1,3 +1,14 @@
+## 4.4.1 — Ma maison, une fiche pour toutes les briques
+
+### Nouveautés
+
+- « Ma maison », dans le menu Hestia-FB, sous « Accueil Hestia-FB » : la maison décrite une seule fois, lue par toutes les briques. Onze questions, une à la fois : le logement, son époque, l'isolation, le vitrage, les murs, le chauffage, l'eau chaude, les habitants, les pièces et la surface chauffée. Chaque question accepte « Je ne sais pas ».
+- Les pièces sont les zones de Home Assistant, avec leur surface, leur hauteur sous plafond, les côtés de leurs fenêtres et une case « Chauffée ». « Ajouter une pièce » peut créer la zone dans Home Assistant. Hestia ne renomme et ne supprime jamais une zone.
+
+### Améliorations
+
+- Le passage de l'ancien nom au nom Hestia est le même dans toutes les briques.
+
 ## 4.4.0 — La petite carte garde ses valeurs, et chaque alerte à sa place
 
 ### Nouveautés
