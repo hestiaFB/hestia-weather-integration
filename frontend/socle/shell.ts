@@ -1,10 +1,12 @@
-// Hestia-FB shared panel (socle v1.24): header, tabs and the home page listing every Hestia-FB brick.
+// Hestia-FB shared panel (socle v1.25): header, tabs and the home page listing every Hestia-FB brick.
 // Copied unchanged into each brick from hestia-ecosysteme/socle/ (see ECOSYSTEME.md § 8).
 import {LitElement,html,css,nothing,type PropertyValues} from 'lit';
 import {frame,hubStyles,modernStyles,hubIcon,line,motion,type NkLine} from './ui';
 import {t,fr,setLanguage,wordsReady} from './i18n';
 
-export const ELEMENT='hestia-socle-1-24';
+export const ELEMENT='hestia-socle-1-25';
+// « Ma maison » (socle 1.25), its own piece loaded when the page opens, under a name of this copy's version.
+export const HOME_ELEMENT=ELEMENT.replace('socle','maison');
 // The words of the bricks' own menus (socle 1.20), known before any brick's page is loaded.
 export const MENU_WORDS=[fr('Pièces'),fr('Lieux'),fr('Apprentissage'),fr('Bilan'),fr('À propos')];
 // The panel's address (socle 1.12): /hestia; the former address leads there, keeping the rest of the address.
@@ -18,9 +20,11 @@ export interface Brick {domain:string;name:string;slug:string;version:string;ico
 export interface Other {domain:string;name:string;pitch:string;url:string;installed:boolean;settings_path:string}
 // What one brick says about its move to the Hestia name (socle 1.16, domain_migration.async_status and the brick's own lines).
 export interface Migration {domain:string;state:'done'|'running'|'failed';entries:number;entities:number;devices:number;stores:number;
- updated?:{files:number;dashboards:number;helpers:number;blueprints:number};dashboards?:string[];manual:{name:string;lines:number[]}[];restart:boolean;
+ updated:{files:number;dashboards:number;helpers:number;blueprints:number};dashboards?:string[];manual:{name:string;lines:number[]}[];restart:boolean;
  summary?:{places?:number;rooms?:number;learning?:number};names?:{left:number;old:string;renamed_at:string|null}}
-export interface Overview {version:1;socle:number[];bricks:Brick[];others:Other[];sidebar?:boolean;theme?:'ha'|'hestia';migration?:Migration[]}
+// How much of « Ma maison » is said (socle 1.25); null when the description could not be read.
+export interface HomeSummary {asked:number;total:number;rooms:number;measured:number;heated:number;surface:number|null}
+export interface Overview {version:1;socle:number[];bricks:Brick[];others:Other[];sidebar?:boolean;theme?:'ha'|'hestia';migration?:Migration[];home?:HomeSummary|null}
 interface Hass {callWS<T>(msg:Record<string,unknown>):Promise<T>;themes?:{darkMode?:boolean};language?:string}
 type Tab=HTMLElement&{hass?:unknown;narrow?:boolean;route?:unknown};
 
@@ -63,9 +67,11 @@ export class HestiaShell extends LitElement {
  private currentHass?:Hass;
  private drawnWith?:string;
  get hass():Hass|undefined{return this.currentHass;}
- set hass(value:Hass|undefined){const old=this.currentHass;this.currentHass=value;const open=this.tabs?.get(splitPath(this.route?.path)[0]);if(open)open.hass=value;
+ set hass(value:Hass|undefined){const old=this.currentHass;this.currentHass=value;const slug=splitPath(this.route?.path)[0],open=slug==='maison'?this.homeSheet:this.tabs?.get(slug);if(open)open.hass=value;
   const key=value?`${value.language}|${value.themes?.darkMode}`:undefined;if(!old||key!==this.drawnWith){this.drawnWith=key;this.requestUpdate('hass',old);}}
  private tabs=new Map<string,Tab>();
+ private homeSheet?:Tab;
+ private homeLoading=false;
  private loading=false;
  private shown:string|undefined;
  private viewportObserver?:ResizeObserver;
@@ -116,6 +122,22 @@ export class HestiaShell extends LitElement {
   const prefix=`${BASE}/${brick.slug}`,known=el.route as {prefix?:string;path?:string}|undefined;
   if(known?.prefix!==prefix||known?.path!==rest)el.route={prefix,path:rest};
  }
+ // « Ma maison » (socle 1.25): its page is loaded the first time it opens, then kept like a brick's tab.
+ private homePage(){
+  const el=this.homeSheet;
+  if(el){el.hass=this.hass;el.setAttribute('data-appearance',this.overview?.theme??'hestia');el.setAttribute('data-theme',this.hass?.themes?.darkMode===false?'light':'dark');return el;}
+  if(!this.homeLoading){this.homeLoading=true;
+   import('./maison').then(m=>{if(!customElements.get(HOME_ELEMENT))customElements.define(HOME_ELEMENT,m.HestiaMaison);
+    const sheet=document.createElement(HOME_ELEMENT) as Tab;this.homeSheet=sheet;sheet.hass=this.hass;this.requestUpdate();})
+    .catch(()=>{this.error=t('La page Ma maison ne s’est pas chargée. Rechargez la page.');}).finally(()=>{this.homeLoading=false;});}
+  return html`<main><p class="muted" role="status">${t('Chargement…')}</p></main>`;
+ }
+ // On the home page, while « Ma maison » is not fully said.
+ private homeInvite(){const h=this.overview?.home;if(!h||h.asked>=h.total&&h.measured>=h.heated)return nothing;
+  const started=h.asked>0||h.measured>0;
+  return frame(t('Ma maison'),html`<section class="other"><div><p class="muted">${started?t('{n} réponses sur {total}, {m} pièces mesurées sur {rooms}. Vos briques s’en servent pour la surface, l’isolation et le chauffage.',{n:h.asked,total:h.total,m:h.measured,rooms:h.heated})
+   :t('Décrivez votre maison une fois, pour toutes les briques : sa surface, ses pièces, son isolation, son chauffage.')}</p></div>
+   <button class="primary" @click=${()=>this.go('maison')}>${started?t('Compléter'):t('Décrire ma maison')}</button></section>`);}
  // The sidebar entry (socle 1.6): shown only when this copy of the socle answers with the setting.
  private async setSidebar(visible:boolean){
   this.saving=true;
@@ -177,13 +199,12 @@ export class HestiaShell extends LitElement {
   lines.push({level:'ok',text:t('Vos réglages sont repris'),why:kept.join(' · ')||null});
   const entities=sum(m=>m.entities);
   lines.push({level:'ok',text:t('Entités, historiques et statistiques gardés'),why:entities?count(entities,t('{n} entité',{n:entities}),t('{n} entités',{n:entities})):null});
-  // Only a brick of an earlier version still updated them; the same dashboard updated by two bricks counts once.
-  const dashboards=new Set(all.flatMap(m=>m.dashboards??[])).size||sum(m=>m.updated?.dashboards),files=sum(m=>(m.updated?.files??0)+(m.updated?.helpers??0)+(m.updated?.blueprints??0));
+  // The same dashboard updated by two bricks counts once.
+  const dashboards=new Set(all.flatMap(m=>m.dashboards??[])).size||sum(m=>m.updated.dashboards),files=sum(m=>m.updated.files+m.updated.helpers+m.updated.blueprints);
   const updated=[dashboards?count(dashboards,t('{n} tableau de bord',{n:dashboards}),t('{n} tableaux de bord',{n:dashboards})):'',files?count(files,t('{n} automatisation, script ou modèle',{n:files}),t('{n} automatisations, scripts ou modèles',{n:files})):''].filter(Boolean);
-  if(updated.length)lines.push({level:'ok',text:t('Tableaux de bord et automatisations mis à jour'),why:updated.join(' · ')});
-  // Nothing the user has is written: what still uses a former name is listed, files with their lines, dashboards by address.
+  lines.push({level:'ok',text:t('Tableaux de bord et automatisations mis à jour'),why:updated.join(' · ')||t('Rien à mettre à jour')});
   const manual=all.flatMap(m=>m.manual);
-  lines.push(manual.length?{level:'todo',text:t('À changer vous-même'),why:t('Hestia-FB ne touche ni à vos automatisations ni à vos tableaux de bord. Remplacez-y l’ancien nom par le nouveau : {files}',{files:manual.map(m=>m.lines.length?`${m.name} (${m.lines.join(', ')})`:m.name).join(' ; ')})}
+  lines.push(manual.length?{level:'todo',text:t('Quelques lignes à changer à la main'),why:t('Remplacez l’ancien nom par le nouveau dans : {files}',{files:manual.map(m=>m.lines.length?`${m.name} (${m.lines.join(', ')})`:m.name).join(' ; ')})}
    :{level:'ok',text:t('Rien à changer à la main')});
   if(all.some(m=>m.restart))lines.push({level:'todo',text:t('Redémarrer Home Assistant pour terminer'),why:t('L’ancienne version est encore en mémoire jusqu’au redémarrage.'),
    go:{label:this.restartAsk?t('Confirmer le redémarrage'):t('Redémarrer maintenant'),disabled:this.saving,onClick:()=>{if(this.restartAsk)void this.restart();else this.restartAsk=true;}}});
@@ -214,7 +235,7 @@ export class HestiaShell extends LitElement {
   const bricks=[...o.bricks].sort((a,b)=>(a.slug==='meteo'?-1:b.slug==='meteo'?1:0));const allOk=bricks.every(b=>b.status.level==='ok');
   const linked=bricks.length>1&&bricks.some(b=>b.status.links.length);
   return html`<main><div class="nk-home-head nk-doors-head"><div><h1>${t('Votre logement, connecté')}</h1><p>${allOk?t('Tout est suivi, rien à régler.'):t('Vos briques Hestia-FB et les points à compléter, au même endroit.')}</p></div>
-   ${linked?html`<p class="nk-net" aria-label=${t('Vos briques sont reliées entre elles')}>${bricks.map((b,i)=>html`${i?html`<span class="nk-net-line"></span>`:nothing}<span class="nk-net-node" data-slug=${b.slug}>${tabName(b)}</span>`)}</p>`:nothing}</div>${this.migration()}<div class="nk-doors">
+   ${linked?html`<p class="nk-net" aria-label=${t('Vos briques sont reliées entre elles')}>${bricks.map((b,i)=>html`${i?html`<span class="nk-net-line"></span>`:nothing}<span class="nk-net-node" data-slug=${b.slug}>${tabName(b)}</span>`)}</p>`:nothing}</div>${this.migration()}${this.homeInvite()}<div class="nk-doors">
    ${bricks.map(b=>{const [figure,rest]=keyFigure(b.status.summary);return html`<section class=${'nk-door '+b.status.level} data-slug=${b.slug}>
     <span class="nk-door-icon">${hubIcon(doorIcon[b.slug]??'home')}</span><h2>${tabName(b)}</h2>
     ${figure?html`<p class="nk-door-figure"><strong>${figure}</strong> <span>${rest}</span></p>`:b.status.summary?html`<p class="nk-door-summary">${b.status.summary}</p>`:nothing}
@@ -241,12 +262,12 @@ export class HestiaShell extends LitElement {
    <button class=${'backdrop'+(this.menuOpen?' open':'')} tabindex="-1" aria-hidden="true" @click=${()=>this.setMenu(false)}></button>
    <aside class=${this.menuOpen?'open':''} aria-label=${t('Navigation Hestia-FB')} @pointerdown=${this.dragStart} @pointermove=${this.dragMove} @pointerup=${this.dragEnd} @pointercancel=${this.dragEnd}
     @keydown=${(e:KeyboardEvent)=>{if(e.key==='Escape')this.setMenu(false,true);}}><div class="brand">${logo('nk-logo-menu')}<strong>Hestia-FB</strong><button class="icon" aria-label=${t('Ouvrir le menu Home Assistant')} @click=${()=>this.menu()}>${hubIcon('menu')}</button></div>
-    ${this.navGroup(fr('Accueil Hestia-FB'),[['',fr('Vue d’ensemble'),'home'],['reglages',fr('Réglages'),'settings']])}
+    ${this.navGroup(fr('Accueil Hestia-FB'),[['',fr('Vue d’ensemble'),'home'],['maison',fr('Ma maison'),'home'],['reglages',fr('Réglages'),'settings']])}
     ${[...(o?.bricks??[])].sort((a,b)=>(a.slug==='meteo'?-1:b.slug==='meteo'?1:0)).map(b=>this.navGroup(tabName(b),b.menu?.length?b.menu.map(([path,label,icon])=>[b.slug+(path?'/'+path:''),label,icon]):((b.navigation??0)>=1&&b.slug==='confort'||(b.navigation??0)>=2&&b.slug==='meteo')?[[b.slug,fr('Accueil'),'home'],...(b.slug==='confort'&&(b.navigation??0)>=2?[[b.slug+'/bilan',fr('Bilan du logement'),'review']]:[]),[b.slug+'/reglages',fr('Réglages généraux'),'settings'],...((b.navigation??0)>=3?[[b.slug+'/extensions',fr('Extensions'),'extensions']]:[])]:b.navigation===1&&b.slug==='meteo'?[[b.slug,fr('Accueil'),'home'],[b.slug+'/sources',fr('Sources météo'),'weather'],[b.slug+'/station',fr('Station météo · capteurs locaux'),'temperature'],[b.slug+'/air',fr('Qualité de l’air'),'air'],[b.slug+'/pollens',fr('Pollens'),'pollen'],[b.slug+'/entites',fr('Entités'),'entities']]:[[b.slug,fr('Accueil'),'home']],b.slug===active?undefined:b.slug))}
    </aside>
    <div class="content" ?inert=${this.menuOpen}>${this.error?html`<main><p class="notice" role="alert">${this.error}</p><button @click=${()=>{this.error='';void this.load();}}>${t('Réessayer')}</button></main>`
     :!o?html`<main><p class="muted" role="status">${t('Chargement…')}</p></main>`
-    :active?this.tabs.get(active)??html`<main><p class="muted" role="status">${t('Chargement…')}</p></main>`:settings?html`<main><h1>${t('Réglages Hestia-FB')}</h1><p class="muted">${t('Les préférences communes à votre hub.')}</p>${this.appearance()}${this.display()}</main>`:slug?html`<main><h1>${t('Cette page est indisponible')}</h1><p>${t('La brique correspondante n’est pas installée ou cette adresse est inconnue.')}</p><button @click=${()=>this.go('')}>${t('Retour à l’accueil')}</button></main>`:this.home()}</div>`;
+    :active?this.tabs.get(active)??html`<main><p class="muted" role="status">${t('Chargement…')}</p></main>`:slug==='maison'?this.homePage():settings?html`<main><h1>${t('Réglages Hestia-FB')}</h1><p class="muted">${t('Les préférences communes à votre hub.')}</p>${this.appearance()}${this.display()}</main>`:slug?html`<main><h1>${t('Cette page est indisponible')}</h1><p>${t('La brique correspondante n’est pas installée ou cette adresse est inconnue.')}</p><button @click=${()=>this.go('')}>${t('Retour à l’accueil')}</button></main>`:this.home()}</div>`;
  }
  static styles=[css`
   /* Les sept tailles de texte de la charte (hestia-ecosysteme/charte, échelle C) : le hub les reprend telles quelles. */
