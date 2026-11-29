@@ -11,6 +11,8 @@ import asyncio
 import hashlib
 import inspect
 import logging
+import math
+import uuid
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
@@ -18,14 +20,16 @@ import voluptuous as vol
 from homeassistant.components import frontend, websocket_api
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.components.panel_custom import async_register_panel
+from homeassistant.helpers import area_registry as ar, floor_registry as fl
+from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.start import async_at_started
 from homeassistant.helpers.storage import Store
 
 from .engine import legacy
 
-SOCLE_VERSION = (1, 24)
+SOCLE_VERSION = (1, 25)
 # Which copy of a same version is the newest: written by copier.sh when the socle changes (EMPREINTE), equal in ui.ts.
-SOCLE_BUILD = "20261124.0934"
+SOCLE_BUILD = "20261129.1132"
 # 1.1: an optional `tab`, the tab's own name when it is not the brick's (« Météo » for Hestia Weather).
 # 1.2: async_register_card, the brick's card on every dashboard, also as a dashboard resource.
 # 1.3: the home page says « À découvrir » and « Voir » for the bricks not installed (same contract as 1.2).
@@ -68,10 +72,14 @@ SOCLE_BUILD = "20261124.0934"
 #       The hub's fonts in woff2 (TTF kept as a fallback). No change to the bricks' contract.
 # 1.24: the home page shows each brick as a door: its colour, its icon, the key figure of its summary, its state and
 #       version; the links between bricks drawn as a small map. No change to the bricks' contract.
-#       Build 20261124: « Passage au nom Hestia » lists what the user changes; nothing is written by the bricks any
-#       more (`updated` only from an earlier copy). The hub's files are listed in the executor, not in the event loop.
+# 1.25: « Ma maison », one description of the home kept by the socle (.storage/hestia_home) and read by every brick
+#       (async_home, version 1): its rooms (Home Assistant's areas, and rooms only Hestia knows), their surface, height,
+#       window sides and heating, and the questions about the whole house. Written from the panel's « Ma maison » page;
+#       a brick may hand over what it already knows (async_seed_home, never over an answer) and change one room
+#       (async_set_room). Each change is announced (SIGNAL_HOME). Only « Ajouter une pièce » may create an area, at the
+#       user's request; an area is never renamed nor removed. An added part: the bricks' contract is otherwise unchanged.
 # The shell's custom element carries its version: two copies never fight over one name.
-ELEMENT = "hestia-socle-1-24"
+ELEMENT = "hestia-socle-1-25"
 KEY = "hestia_socle"
 STORE_VERSION = 1
 PANEL = "hestia"
@@ -115,6 +123,8 @@ async def async_register_brick(hass, brick, shell_url):
     websocket_api.async_register_command(hass, _ws_set_sidebar)
     websocket_api.async_register_command(hass, _ws_set_theme)
     websocket_api.async_register_command(hass, _ws_close_migration)
+    for command in (_ws_home, _ws_home_house, _ws_home_room, _ws_home_add_room, _ws_home_remove_room, _ws_home_aside):
+        websocket_api.async_register_command(hass, command)
     await _show_panel(hass, shell_url, data["settings"]["sidebar"])
 
 
@@ -128,7 +138,7 @@ async def _served(hass, shell_url, brick):
     if not getattr(hass, "http", None) or not hasattr(hass.http, "async_register_static_paths"):
         return shell_url, brick  # Isolated tests and headless setups have no frontend.
     folder = Path(__file__).parent / "frontend"
-    content, files = await hass.async_add_executor_job(_content, folder)
+    content = await hass.async_add_executor_job(_content, folder)
     base = f"/hestia-socle/{folder.parent.name}/{SOCLE_VERSION[0]}.{SOCLE_VERSION[1]}.{SOCLE_BUILD}-{content}"
     served = hass.data.setdefault(f"{KEY}_served", set())
     if base not in served:
@@ -137,7 +147,7 @@ async def _served(hass, shell_url, brick):
 
     def here(url):
         name = urlsplit(url or "").path.rsplit("/", 1)[-1]
-        return f"{base}/{name}" if url and url.startswith("/") and name in files else url
+        return f"{base}/{name}" if url and url.startswith("/") and (folder / name).is_file() else url
     return here(shell_url), {**brick, "module_url": here(brick.get("module_url"))}
 
 
@@ -155,12 +165,11 @@ def _defines_element(shell_url):
 
 
 def _content(folder):
-    """A short sum of the folder's scripts (the same files, the same address), and the names of its files: read in the
-    executor, never in the event loop."""
+    """A short sum of the folder's scripts: the same files, the same address."""
     digest = hashlib.sha256()
     for script in sorted(folder.glob("*.js")):
         digest.update(script.name.encode() + b"\0" + script.read_bytes())
-    return digest.hexdigest()[:10], {path.name for path in folder.iterdir() if path.is_file()}
+    return digest.hexdigest()[:10]
 
 
 def _rank(panel):
@@ -370,6 +379,310 @@ def _order(brick):
     return (found[0] if found else len(CATALOGUE), brick["name"])
 
 
+# ---- « Ma maison » (socle 1.25) -------------------------------------------------------------------------------------
+# One description of the home for every brick, kept apart from the panel settings. Every copy of the socle from 1.25 reads
+# and writes the same file: the cache and the lock live in hass.data, never in this module.
+HOME_KEY = "hestia_home"
+HOME_FORMAT = 1
+SIGNAL_HOME = "hestia_home_updated"
+# The house: one answer each. « Je ne sais pas » leaves no answer and marks the question as asked.
+HOUSE_CHOICES = {
+    "type": ("maison", "mitoyenne", "appartement"),
+    "annee": ("avant_1948", "1948_1974", "1975_2000", "2001_2012", "apres_2012"),
+    "vitrage": ("simple", "double", "triple"),
+    "murs": ("lourds", "legers"),
+    "chauffage": ("poele_granules", "radiateurs", "pac", "gaz", "fioul", "bois"),
+    "eau": ("ballon", "thermodynamique", "chaudiere", "solaire"),
+}
+# Several answers each; an empty list is the answer « aucun ».
+HOUSE_MULTI = {
+    "travaux": ("combles", "murs", "fenetres", "plancher"),
+    "appoint": ("radiateurs", "clim", "poele", "bois"),
+}
+# (lowest, highest): « surface » is the heated surface typed by hand, over the sum of the rooms.
+HOUSE_NUMBERS = {"habitants": (1, 20), "surface": (10, 2000)}
+HOUSE_KEYS = (*HOUSE_CHOICES, *HOUSE_MULTI, *HOUSE_NUMBERS)
+ROOM_NUMBERS = {"surface": (1, 500), "height": (1.8, 8)}
+SIDES = ("N", "E", "S", "O")
+DEFAULT_HEIGHT = 2.5
+# An area by one of these names is outside the house until the user takes it in.
+OUTSIDE = {"jardin", "terrasse", "balcon", "exterieur", "extérieur", "dehors", "cour", "piscine", "potager", "allee", "allée",
+           "garden", "terrace", "balcony", "outside", "outdoor", "yard", "patio", "pool", "garten", "balkon", "aussen", "außen"}
+OWN_ROOM = "hestia."
+
+
+def _home_lock(hass):
+    return hass.data.setdefault(f"{HOME_KEY}_lock", asyncio.Lock())
+
+
+def _number(value, low, high, name):
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) or not low <= value <= high:
+        raise ValueError(f"Valeur hors des bornes : {name} ({low} à {high})")
+    return round(float(value), 2)
+
+
+def _clean_house(values):
+    """The answers given, checked one by one; None removes an answer (« Je ne sais pas »)."""
+    if not isinstance(values, dict) or set(values) - set(HOUSE_KEYS):
+        raise ValueError("Réponse inconnue pour la maison")
+    cleaned = {}
+    for key, value in values.items():
+        if value is None:
+            cleaned[key] = None
+        elif key in HOUSE_CHOICES:
+            if value not in HOUSE_CHOICES[key]:
+                raise ValueError(f"Réponse inconnue : {key}")
+            cleaned[key] = value
+        elif key in HOUSE_MULTI:
+            if not isinstance(value, list) or any(v not in HOUSE_MULTI[key] for v in value):
+                raise ValueError(f"Réponse inconnue : {key}")
+            cleaned[key] = [v for v in HOUSE_MULTI[key] if v in value]
+        else:
+            number = _number(value, *HOUSE_NUMBERS[key], key)
+            cleaned[key] = int(number) if key == "habitants" else number
+    return cleaned
+
+
+def _clean_room(values, own):
+    """One room's values, checked; None removes one. Only a room Hestia keeps itself has its own name and floor."""
+    allowed = {*ROOM_NUMBERS, "sides", "heated", *(("name", "floor_id") if own else ())}
+    if not isinstance(values, dict) or set(values) - allowed:
+        raise ValueError("Description de la pièce invalide")
+    cleaned = {}
+    for key, value in values.items():
+        if value is None:
+            cleaned[key] = None
+        elif key in ROOM_NUMBERS:
+            cleaned[key] = _number(value, *ROOM_NUMBERS[key], key)
+        elif key == "sides":
+            if not isinstance(value, list) or any(s not in SIDES for s in value):
+                raise ValueError("Côtés des fenêtres invalides")
+            cleaned[key] = [s for s in SIDES if s in value]
+        elif key == "heated":
+            if not isinstance(value, bool):
+                raise ValueError("Pièce chauffée : oui ou non")
+            cleaned[key] = value
+        elif key == "name":
+            if not isinstance(value, str) or not value.strip() or len(value) > 60:
+                raise ValueError("Donnez un nom à la pièce")
+            cleaned[key] = value.strip()
+        elif not isinstance(value, str):
+            raise ValueError("Étage inconnu")
+        else:
+            cleaned[key] = value
+    return cleaned
+
+
+async def _home_data(hass):
+    """The stored description, read once: what a newer copy wrote and this one does not know is kept as is."""
+    cached = hass.data.get(HOME_KEY)
+    if cached is not None:
+        return cached
+    stored = None
+    try:
+        stored = await Store(hass, STORE_VERSION, HOME_KEY).async_load()
+    except Exception:  # noqa: BLE001 - an unreadable file never keeps the panel or a brick from starting
+        _LOGGER.warning("Fiche « Ma maison » illisible : elle repart vide", exc_info=True)
+    data = stored if isinstance(stored, dict) else {}
+    for key, empty in (("house", {}), ("asked", []), ("rooms", {}), ("aside", {})):
+        if not isinstance(data.get(key), type(empty)):
+            data[key] = empty
+    data.setdefault("format", HOME_FORMAT)
+    return hass.data.setdefault(HOME_KEY, data)
+
+
+async def _home_save(hass, data):
+    await Store(hass, STORE_VERSION, HOME_KEY).async_save(data)
+    async_dispatcher_send(hass, SIGNAL_HOME)
+
+
+def _outside(name):
+    return (name or "").strip().casefold() in OUTSIDE
+
+
+def _home_view(hass, data):
+    """What the bricks and the page read (version 1). The rooms follow Home Assistant's areas: a renamed area keeps its
+    values, a removed one leaves the description."""
+    floors = {f.floor_id: f for f in fl.async_get(hass).async_list_floors()}
+    order = {fid: getattr(f, "level", None) for fid, f in floors.items()}
+    rooms, aside = [], []
+    for area in ar.async_get(hass).async_list_areas():
+        own = data["rooms"].get(area.id, {})
+        if data["aside"].get(area.id, _outside(area.name)):
+            aside.append({"area_id": area.id, "name": area.name})
+            continue
+        rooms.append({"id": area.id, "area_id": area.id, "name": area.name, "floor_id": area.floor_id, **own})
+    for key, own in data["rooms"].items():
+        if key.startswith(OWN_ROOM) and isinstance(own, dict) and own.get("name"):
+            rooms.append({**own, "id": key, "area_id": None})
+    for room in rooms:
+        room["floor"] = floors[room["floor_id"]].name if room.get("floor_id") in floors else None
+        room["heated"] = room.get("heated", True) is not False
+        room.setdefault("sides", [])
+        for key in ("surface", "height", "from"):
+            room.setdefault(key, None)
+    rooms.sort(key=lambda r: (order.get(r.get("floor_id")) is None, order.get(r.get("floor_id")) or 0, r["name"].casefold()))
+    heated = [r for r in rooms if r["heated"]]
+    measured = [r for r in heated if r["surface"]]
+    summed = round(sum(r["surface"] for r in measured), 1) if measured else None
+    typed = data["house"].get("surface")
+    return {"version": 1, "house": dict(data["house"]), "asked": list(data["asked"]), "rooms": rooms, "aside": aside,
+            "surface": typed or summed, "surface_source": "manual" if typed else "rooms" if summed else None,
+            "rooms_surface": summed,
+            "volume": round(sum(r["surface"] * (r["height"] or DEFAULT_HEIGHT) for r in measured), 1) if measured else None,
+            "floors": [{"floor_id": fid, "name": f.name} for fid, f in floors.items()]}
+
+
+async def async_home(hass):
+    """« Ma maison » for a brick (version 1): {house, asked, rooms, aside, surface, surface_source, rooms_surface, volume}.
+
+    Each room: {id, area_id (None for a room only Hestia knows), name, floor_id, floor, surface, height, sides, heated, from}.
+    A value nobody gave is None. Read it again at SIGNAL_HOME (homeassistant.helpers.dispatcher).
+    """
+    return _home_view(hass, await _home_data(hass))
+
+
+async def async_set_house(hass, values):
+    """The answers about the whole house; None for « Je ne sais pas ». Each question answered is marked as asked."""
+    cleaned = _clean_house(values)
+    async with _home_lock(hass):
+        data = await _home_data(hass)
+        for key, value in cleaned.items():
+            if value is None:
+                data["house"].pop(key, None)
+            else:
+                data["house"][key] = value
+            if key not in data["asked"]:
+                data["asked"].append(key)
+        await _home_save(hass, data)
+    return await async_home(hass)
+
+
+def _room_key(hass, data, room_id):
+    if isinstance(room_id, str) and room_id.startswith(OWN_ROOM) and room_id in data["rooms"]:
+        return room_id, True
+    if isinstance(room_id, str) and ar.async_get(hass).async_get_area(room_id):
+        return room_id, False
+    raise ValueError("Cette pièce n’existe plus")
+
+
+async def async_set_room(hass, room_id, values, source=None):
+    """One room's surface, height, window sides or heating (None removes a value). A brick that writes says who it is
+    (`source`, its domain): the page shows where the value came from."""
+    async with _home_lock(hass):
+        data = await _home_data(hass)
+        key, own = _room_key(hass, data, room_id)
+        cleaned = _clean_room(values, own)
+        room = data["rooms"].setdefault(key, {})
+        for name, value in cleaned.items():
+            if value is None:
+                room.pop(name, None)
+            else:
+                room[name] = value
+        if source and cleaned:
+            room["from"] = source
+        elif not source:
+            room.pop("from", None)
+        await _home_save(hass, data)
+    return await async_home(hass)
+
+
+async def async_seed_home(hass, source, house=None, rooms=None):
+    """What a brick already knows (its domain as `source`): it fills what the description lacks, never an answer given.
+    `rooms` by area id: {surface, height, sides}. Returns the number of values taken."""
+    house = _clean_house({k: v for k, v in (house or {}).items() if v is not None})
+    taken = 0
+    async with _home_lock(hass):
+        data = await _home_data(hass)
+        for key, value in house.items():
+            if key not in data["house"] and key not in data["asked"]:
+                data["house"][key] = value
+                taken += 1
+        areas = ar.async_get(hass)
+        for area_id, values in (rooms or {}).items():
+            if not areas.async_get_area(area_id):
+                continue
+            try:
+                cleaned = _clean_room({k: v for k, v in (values or {}).items() if k in (*ROOM_NUMBERS, "sides") and v not in (None, [])}, False)
+            except ValueError:
+                continue
+            room = data["rooms"].setdefault(area_id, {})
+            new = {k: v for k, v in cleaned.items() if k not in room}
+            if new:
+                room.update(new)
+                room.setdefault("from", source)
+                taken += len(new)
+        if taken:
+            await _home_save(hass, data)
+    return taken
+
+
+async def async_add_room(hass, name, floor_id=None, values=None, create_area=True):
+    """« Ajouter une pièce »: a new Home Assistant area (asked for by the user), or a room only Hestia knows."""
+    cleaned = _clean_room({"name": name, **(values or {})}, True)
+    floors = {f.floor_id for f in fl.async_get(hass).async_list_floors()}
+    if floor_id is not None and floor_id not in floors:
+        raise ValueError("Cet étage n’existe plus")
+    async with _home_lock(hass):
+        data = await _home_data(hass)
+        if create_area:
+            areas = ar.async_get(hass)
+            if areas.async_get_area_by_name(cleaned["name"]):
+                raise ValueError("Une zone porte déjà ce nom dans Home Assistant")
+            area = areas.async_create(cleaned.pop("name"), floor_id=floor_id)
+            key = area.id
+            data["aside"].pop(key, None)
+            if _outside(area.name):
+                data["aside"][key] = False
+        else:
+            key = OWN_ROOM + uuid.uuid4().hex[:12]
+            cleaned["floor_id"] = floor_id
+        data["rooms"][key] = {k: v for k, v in cleaned.items() if v is not None}
+        await _home_save(hass, data)
+    return key
+
+
+async def async_remove_room(hass, room_id):
+    """Only a room Hestia keeps itself goes: an area of Home Assistant is set aside, never removed."""
+    async with _home_lock(hass):
+        data = await _home_data(hass)
+        if not (isinstance(room_id, str) and room_id.startswith(OWN_ROOM) and data["rooms"].pop(room_id, None) is not None):
+            raise ValueError("Seule une pièce ajoutée dans Hestia se retire")
+        await _home_save(hass, data)
+    return await async_home(hass)
+
+
+async def async_set_aside(hass, area_id, aside):
+    """An area left out of the house (the garden), or taken back in."""
+    async with _home_lock(hass):
+        data = await _home_data(hass)
+        area = ar.async_get(hass).async_get_area(area_id)
+        if not area:
+            raise ValueError("Cette zone n’existe plus")
+        if bool(aside) == _outside(area.name):
+            data["aside"].pop(area_id, None)
+        else:
+            data["aside"][area_id] = bool(aside)
+        await _home_save(hass, data)
+    return await async_home(hass)
+
+
+async def _home_overview(hass):
+    """The home page's line about « Ma maison »: never what keeps the page from opening."""
+    try:
+        return _home_summary(await async_home(hass))
+    except Exception:  # noqa: BLE001
+        _LOGGER.warning("Fiche « Ma maison » indisponible pour l'accueil", exc_info=True)
+        return None
+
+
+def _home_summary(view):
+    """For the home page: how much of « Ma maison » is said."""
+    return {"asked": len([k for k in view["asked"] if k != "surface"]), "total": len(HOUSE_KEYS) - 1,
+            "rooms": len(view["rooms"]), "measured": len([r for r in view["rooms"] if r["heated"] and r["surface"]]),
+            "heated": len([r for r in view["rooms"] if r["heated"]]), "surface": view["surface"]}
+
+
 async def async_overview(hass, language=None):
     bricks = hass.data.get(KEY, {}).get("bricks", {})
     # A brick still under its former name is shown too, unless it is already there under its new one (during its move).
@@ -388,7 +701,8 @@ async def async_overview(hass, language=None):
     migration = [m for m in await asyncio.gather(*(_migration(hass, brick) for brick in listed)) if m]
     return {"version": 1, "socle": list(SOCLE_VERSION), "bricks": result, "others": others, "sidebar": settings.get("sidebar", True),
             "theme": settings.get("theme", "hestia"),
-            "migration": [] if settings.get("migration_closed") else migration}
+            "migration": [] if settings.get("migration_closed") else migration,
+            "home": await _home_overview(hass)}
 
 
 @websocket_api.websocket_command({vol.Required("type"): "hestia/overview", vol.Optional("language"): str})
@@ -417,3 +731,50 @@ async def _ws_set_theme(hass, connection, msg):
 @websocket_api.async_response
 async def _ws_close_migration(hass, connection, msg):
     connection.send_result(msg["id"], {"closed": await async_close_migration(hass)})
+
+
+def _home_command(schema):
+    """A « Ma maison » command: a refused value answers with its reason, in French like the page."""
+    def wrap(handler):
+        @websocket_api.websocket_command(schema)
+        @websocket_api.require_admin
+        @websocket_api.async_response
+        async def command(hass, connection, msg):
+            try:
+                connection.send_result(msg["id"], await handler(hass, msg))
+            except ValueError as err:
+                connection.send_error(msg["id"], "invalid_format", str(err))
+        return command
+    return wrap
+
+
+@_home_command({vol.Required("type"): "hestia/home"})
+async def _ws_home(hass, msg):
+    return await async_home(hass)
+
+
+@_home_command({vol.Required("type"): "hestia/home/house", vol.Required("values"): dict})
+async def _ws_home_house(hass, msg):
+    return await async_set_house(hass, msg["values"])
+
+
+@_home_command({vol.Required("type"): "hestia/home/room", vol.Required("room_id"): str, vol.Required("values"): dict})
+async def _ws_home_room(hass, msg):
+    return await async_set_room(hass, msg["room_id"], msg["values"])
+
+
+@_home_command({vol.Required("type"): "hestia/home/add_room", vol.Required("name"): str, vol.Optional("floor_id"): vol.Any(None, str),
+                vol.Optional("values"): dict, vol.Optional("create_area", default=True): bool})
+async def _ws_home_add_room(hass, msg):
+    key = await async_add_room(hass, msg["name"], msg.get("floor_id"), msg.get("values"), msg["create_area"])
+    return {"room_id": key, **await async_home(hass)}
+
+
+@_home_command({vol.Required("type"): "hestia/home/remove_room", vol.Required("room_id"): str})
+async def _ws_home_remove_room(hass, msg):
+    return await async_remove_room(hass, msg["room_id"])
+
+
+@_home_command({vol.Required("type"): "hestia/home/aside", vol.Required("area_id"): str, vol.Required("aside"): bool})
+async def _ws_home_aside(hass, msg):
+    return await async_set_aside(hass, msg["area_id"], msg["aside"])

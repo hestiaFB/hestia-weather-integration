@@ -1,4 +1,4 @@
-// The hub in English and German (socle): every French text given to t() or fr() in shell.ts and ui.ts has its English words,
+// The hub in English and German (socle): every French text given to t() or fr() in shell.ts, ui.ts and maison.ts has its English words,
 // the dictionary keeps no word nothing shows, and German has the same words and {names}. Copied into each brick as frontend/tests/socle-i18n.test.mjs.
 import {test,after} from 'node:test';
 import assert from 'node:assert/strict';
@@ -27,7 +27,7 @@ function frenchTexts(source){
  }
  return found;
 }
-const texts=new Set(['shell.ts','ui.ts'].flatMap(f=>frenchTexts(readFileSync(join(socle,f),'utf8'))).filter(Boolean));
+const texts=new Set(['shell.ts','ui.ts','maison.ts'].flatMap(f=>frenchTexts(readFileSync(join(socle,f),'utf8'))).filter(Boolean));
 // Sent by the bricks' Python (names, tabs, the catalogue's pitches), translated by the hub where shown.
 const fromBricks=['Météo','Confort','Hestia Confort','Hestia Weather','La météo de votre station : prévisions, alertes, qualité de l’air et pollens.',
  'Le confort de chaque pièce et le bon moment pour ouvrir, fermer ou aérer.'];

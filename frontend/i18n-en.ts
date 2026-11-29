@@ -13,7 +13,6 @@ export const PANEL_EN:Record<string,string>={
  "capteurs qui répondent":"sensors responding",
  "entités avec une valeur":"entities with a value",
  "de prévisions":"of forecasts",
- 
  "Tableau de bord → Ajouter une carte → Hestia Weather, puis le lieu et la taille dans ses réglages.":"Dashboard → Add card → Hestia Weather, then the place and the size in its settings.",
  "Nouveau lieu · étape {n} sur {total}":"New place · step {n} of {total}",
  "Réglages du lieu":"Place settings",
@@ -51,7 +50,6 @@ export const PANEL_EN:Record<string,string>={
  "Aucune donnée détectée pour cette source":"No data detected for this source","Pas encore installée":"Not installed yet",
  "Comment l’installer":"How to install it",
  "Appareils et services":"Devices & services",
- 
  "Actualiser la détection":"Refresh the detection","— Aucun —":"— None —","— Aucun capteur trouvé —":"— No sensor found —",
  "Choisir « {name} » à la place":"Choose “{name}” instead","Étape précédente":"Previous step","Continuer":"Continue","Créer ce lieu":"Create this place",
  "Prévisions du lieu":"Forecasts of the place","Nom du lieu":"Name of the place",
@@ -81,15 +79,11 @@ export const PANEL_EN:Record<string,string>={
  "Proposé par Hestia-FB : vérifiez-le avant d’enregistrer.":"Suggested by Hestia-FB: check it before saving.","introuvable":"not found",
  "Reconnus":"Recognised","Autres capteurs":"Other sensors",
  // Extensions page
- 
  "Lecture des extensions…":"Reading the extensions…",
- 
  "Mettez à jour Hestia Confort pour régler la liaison d’ici.":"Update Hestia Comfort to set the link from here.",
  "Installer avec HACS":"Install with HACS","Donner à {name} le dehors de « {place} »":"Give {name} the outside of “{place}”","Donner à {name} le dehors de ce lieu":"Give {name} the outside of this place",
- 
- 
  "Régler":"Set up","Obligatoire : les prévisions et la vigilance du lieu.":"Required: the place’s forecasts and weather warnings.",
- "Ajouter":"Add","Utiliser {name} pour « {place} »":"Use {name} for “{place}”","Utiliser {name} pour ce lieu":"Use {name} for this place",
+ "Utiliser {name} pour « {place} »":"Use {name} for “{place}”","Utiliser {name} pour ce lieu":"Use {name} for this place",
  "Un instant…":"One moment…","Qualité de l’air de votre commune.":"Air quality of your town.","Pollens de votre commune, aujourd’hui et demain.":"Pollen in your town, today and tomorrow.",
  // Home page and general settings
  "Station {name}":"Station {name}","Sans station, le service météo seul":"No station, the weather service alone","Démarrage en échec":"Start failed","Redémarrage en cours":"Restarting",
@@ -106,10 +100,8 @@ export const PANEL_EN:Record<string,string>={
  "Capteurs de station qui répondent":"Station sensors answering","Entités activées":"Entities turned on","Entités actives avec une valeur":"Active entities with a value",
  "Créneaux horaires reçus":"Hourly slots received","Prévisions quotidiennes reçues":"Daily forecasts received","{n} jours":"{n} days","{n} jour":"{n} day",
  "Détail des capteurs":"Sensor details",
- 
  "Ajouter un lieu":"Add a place",
  "Aucun lieu pour l’instant : ajoutez le vôtre.":"No place yet: add yours.",
- 
  "Nouveau lieu":"New place","Supprimer ce lieu":"Remove this place",
  "Supprimer « {name} » ?":"Remove “{name}”?",
  "Ce lieu ne sera plus suivi : ses entités et sa carte disparaissent. Les capteurs de votre station et le service météo restent dans Home Assistant.":"This place will no longer be followed: its entities and its card disappear. Your station’s sensors and the weather service stay in Home Assistant.",
@@ -138,20 +130,15 @@ export const PANEL_EN:Record<string,string>={
  "{n} entités renommées.":"{n} entities renamed.","{n} entité renommée.":"{n} entity renamed.",
  "Vos entités ont repris l’ancien nom « {old} ».":"Your entities are back to the old name “{old}”.",
  "Vos entités portent le nom « hestia_weather ».":"Your entities are named “hestia_weather”.",
- 
  "Revenir à l’ancien nom « {old} » ?":"Go back to the old name “{old}”?",
  "Garder « hestia_weather »":"Keep “hestia_weather”","Revenir à l’ancien nom":"Go back to the old name",
  "Pression à venir":"Pressure to come","En savoir plus":"Learn more",
  "Socle commun":"Common base",
  // Station › Emplacement (emplacement.ts, docs/STATION-EMPLACEMENT.md)
  "Répondre":"Answer",
- "N":"N",
  "NE":"NE",
- "E":"E",
  "SE":"SE",
- "S":"S",
  "SO":"SW",
- "O":"W",
  "NO":"NW",
  "Côté nord":"North side",
  "Côté nord-est":"North-east side",
@@ -191,7 +178,7 @@ export const PANEL_EN:Record<string,string>={
  "De 1 à 3 m":"1 to 3 m",
  "Plus loin":"Further",
  "À quelle hauteur ?":"How high?",
- "Hauteur":"Height",
+ 
  "Près du sol, les nuits claires paraissent plus froides.":"Near the ground, clear nights seem colder.",
  "Moins de 1,5 m":"Under 1.5 m",
  "De 1,5 à 2 m":"1.5 to 2 m",
@@ -216,7 +203,6 @@ export const PANEL_EN:Record<string,string>={
  "À découvert":"In the open",
  "Sous un arbre":"Under a tree",
  "Près d’un mur ou sous un avant-toit":"Near a wall or under the eaves",
- "Je ne sais pas":"I don’t know",
  "Dégagée de tous côtés":"Open on every side",
  "Dégagée : {open} · gênée : {shut}":"Open: {open} · hindered: {shut}",
  "Gênée de tous côtés":"Hindered on every side",
@@ -232,16 +218,12 @@ export const PANEL_EN:Record<string,string>={
  "Emplacement":"Location",
  "Ce que les capteurs ne disent pas. Hestia-FB s’en sert tout de suite pour savoir quand se méfier d’une mesure.":"What the sensors do not say. Hestia-FB uses it at once to know when to be wary of a reading.",
  "Chaque nuit, il compare la station à la prévision : ce qu’il apprend remplace vos réponses. « Je ne sais pas » laisse Hestia-FB apprendre seul.":"Each night, it compares the station with the forecast: what it learns replaces your answers. “I don’t know” lets Hestia-FB learn on its own.",
- "C’est noté.":"Noted.",
  "Hestia-FB s’en sert tout de suite.":"Hestia-FB uses it at once.",
  "Chaque nuit, il vérifie sur l’historique.":"Each night, it checks against the history.",
  "Tout se change dans Station › Emplacement.":"Everything can be changed in Station › Location.",
  "Voir dans Station":"See in Station",
- "Terminer":"Finish",
  "Touchez un côté pour le passer de dégagé à gêné.":"Tap a side to switch it from open to hindered.",
  "Votre station · {n} sur {total}":"Your station · {n} of {total}",
- "Précédent":"Back",
- "Suivant":"Next",
  "Température":"Temperature",
  "Vent":"Wind",
  "Pluie":"Rain",
@@ -297,7 +279,6 @@ export const PANEL_EN:Record<string,string>={
  "Guide · {topic} · {n} sur {total}":"Guide · {topic} · {n} of {total}",
  "Avancement du guide":"Guide progress",
  "Passer":"Skip",
- "Commencer":"Start",
  "Installons votre lieu météo":"Let’s set up your weather place",
  "Une question à la fois, avec la raison de chacune. Rien n’est enregistré avant la dernière étape.":"One question at a time, each with its reason. Nothing is saved before the last step.",
  "Hestia Weather a déjà proposé ce qu’il a trouvé dans Home Assistant : vérifiez, corrigez, passez.":"Hestia Weather has already suggested what it found in Home Assistant: check, correct, skip.",
