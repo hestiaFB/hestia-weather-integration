@@ -50,7 +50,7 @@ export const QUESTIONS:Question[]=[
  {key:'habitants',title:fr('Combien de personnes vivent ici ?'),why:fr('Pour comparer la consommation à celle de foyers de même taille.'),reads:['C','E'],number:[1,20,1,fr('personnes')]},
  {key:'occupation',title:fr('En semaine, la maison est…'),why:fr('Une maison vide l’après-midi n’a pas besoin d’être chaude : pour un planning de départ et la note du chauffage.'),reads:[],
   options:[['vide_journee',fr('Vide en journée'),fr('Tout le monde part le matin et rentre le soir')],['teletravail',fr('Occupée certains jours'),fr('Télétravail, temps partiel')],['toujours',fr('Presque toujours occupée'),fr('Quelqu’un est là la plupart du temps')]]},
- {key:'pieces',title:fr('Vos pièces'),why:fr('Les zones de Home Assistant. Pour chacune, la surface au sol et la hauteur du sol au plafond (2,5 m le plus souvent). Décochez une pièce qui n’est pas chauffée. Une cuisine ouverte sur le salon : « Relier deux pièces ouvertes », et la surface des deux sur le salon.'),reads:['C'],rooms:true},
+ {key:'pieces',title:fr('Vos pièces'),why:fr('Les zones de Home Assistant. Pour chacune, la surface au sol et la hauteur du sol au plafond (2,5 m le plus souvent). Décochez une pièce qui n’est pas chauffée. Une cuisine ouverte sur le salon : « Relier deux pièces ouvertes », et la surface des deux sur le salon.'),reads:['C','H'],rooms:true},
  {key:'surface',title:fr('La surface chauffée de la maison'),why:fr('La somme de vos pièces chauffées. Corrigez-la si des pièces manquent, comme un couloir ou un escalier.'),reads:['H','E'],number:[10,2000,1,'m²']},
 ];
 // The house questions a brick may ask about (all but the rooms and the surface, which have their own place).
