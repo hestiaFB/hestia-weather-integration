@@ -27,9 +27,9 @@ from homeassistant.helpers.storage import Store
 
 from .engine import legacy
 
-SOCLE_VERSION = (1, 26)
+SOCLE_VERSION = (1, 27)
 # Which copy of a same version is the newest: written by copier.sh when the socle changes (EMPREINTE), equal in ui.ts.
-SOCLE_BUILD = "20261203.1406"
+SOCLE_BUILD = "20261203.2009"
 # 1.1: an optional `tab`, the tab's own name when it is not the brick's (« Météo » for Hestia Weather).
 # 1.2: async_register_card, the brick's card on every dashboard, also as a dashboard resource.
 # 1.3: the home page says « À découvrir » and « Voir » for the bricks not installed (same contract as 1.2).
@@ -82,8 +82,11 @@ SOCLE_BUILD = "20261203.1406"
 #       the home is lived in (occupation), how old the insulation work is (travaux_age), and two more main heatings
 #       (« clim » air-to-air heat pump, « plancher » electric floor heating). A brick reading `house` ignores an answer
 #       it does not know; an older copy keeps them as they are.
+# 1.27: a room may be « open to » another (a kitchen open to the living room): one space, its surface said once, its
+#       heating that of the room it opens to. Each room gives `open_to` (None, or the id of the room it opens to) and
+#       `space` (the id of its space's first room); the home gives `spaces`. Still version 1, only added keys.
 # The shell's custom element carries its version: two copies never fight over one name.
-ELEMENT = "hestia-socle-1-26"
+ELEMENT = "hestia-socle-1-27"
 KEY = "hestia_socle"
 STORE_VERSION = 1
 PANEL = "hestia"
@@ -455,7 +458,7 @@ def _clean_house(values):
 
 def _clean_room(values, own):
     """One room's values, checked; None removes one. Only a room Hestia keeps itself has its own name and floor."""
-    allowed = {*ROOM_NUMBERS, "sides", "heated", *(("name", "floor_id") if own else ())}
+    allowed = {*ROOM_NUMBERS, "sides", "heated", "open_to", *(("name", "floor_id") if own else ())}
     if not isinstance(values, dict) or set(values) - allowed:
         raise ValueError("Description de la pièce invalide")
     cleaned = {}
@@ -471,6 +474,10 @@ def _clean_room(values, own):
         elif key == "heated":
             if not isinstance(value, bool):
                 raise ValueError("Pièce chauffée : oui ou non")
+            cleaned[key] = value
+        elif key == "open_to":
+            if not isinstance(value, str) or not value:
+                raise ValueError("Pièce inconnue")
             cleaned[key] = value
         elif key == "name":
             if not isinstance(value, str) or not value.strip() or len(value) > 60:
@@ -529,8 +536,19 @@ def _home_view(hass, data):
         room["floor"] = floors[room["floor_id"]].name if room.get("floor_id") in floors else None
         room["heated"] = room.get("heated", True) is not False
         room.setdefault("sides", [])
-        for key in ("surface", "height", "from"):
+        for key in ("surface", "height", "from", "open_to"):
             room.setdefault(key, None)
+    # 1.27: a room open to another shares its space: the heating and, where it gives none, the height of that room.
+    by_id = {r["id"]: r for r in rooms}
+    for room in rooms:
+        target = by_id.get(room["open_to"])
+        if target is None or target is room or target["open_to"]:
+            room["open_to"] = None
+    for room in rooms:
+        root = by_id[room["open_to"]] if room["open_to"] else room
+        room["space"] = root["id"]
+        if root is not room:
+            room["heated"] = root["heated"]
     rooms.sort(key=lambda r: (order.get(r.get("floor_id")) is None, order.get(r.get("floor_id")) or 0, r["name"].casefold()))
     heated = [r for r in rooms if r["heated"]]
     measured = [r for r in heated if r["surface"]]
@@ -539,8 +557,25 @@ def _home_view(hass, data):
     return {"version": 1, "house": dict(data["house"]), "asked": list(data["asked"]), "rooms": rooms, "aside": aside,
             "surface": typed or summed, "surface_source": "manual" if typed else "rooms" if summed else None,
             "rooms_surface": summed,
-            "volume": round(sum(r["surface"] * (r["height"] or DEFAULT_HEIGHT) for r in measured), 1) if measured else None,
+            "volume": round(sum(r["surface"] * (r["height"] or by_id[r["space"]]["height"] or DEFAULT_HEIGHT) for r in measured), 1)
+            if measured else None, "spaces": _spaces(rooms, by_id),
             "floors": [{"floor_id": fid, "name": f.name} for fid, f in floors.items()]}
+
+
+def _spaces(rooms, by_id):
+    """The rooms grouped by space (socle 1.27): a room alone is a space of its own."""
+    spaces = {}
+    for room in rooms:
+        spaces.setdefault(room["space"], []).append(room)
+    out = []
+    for key, members in spaces.items():
+        root = by_id[key]
+        members.sort(key=lambda r: r is not root)
+        measured = [r["surface"] for r in members if r["surface"]]
+        out.append({"id": key, "name": " · ".join(r["name"] for r in members), "rooms": [r["id"] for r in members],
+                    "area_ids": [r["area_id"] for r in members if r["area_id"]], "surface": round(sum(measured), 1) if measured else None,
+                    "height": root["height"], "heated": root["heated"]})
+    return out
 
 
 async def async_home(hass):
@@ -586,6 +621,16 @@ async def async_set_room(hass, room_id, values, source=None):
         data = await _home_data(hass)
         key, own = _room_key(hass, data, room_id)
         cleaned = _clean_room(values, own)
+        if cleaned.get("open_to"):
+            # Open to a room that is itself open to another: to that one. The rooms open to this one follow it.
+            target, _ = _room_key(hass, data, cleaned["open_to"])
+            target = data["rooms"].get(target, {}).get("open_to") or target
+            if target == key:
+                raise ValueError("Une pièce ne peut pas être ouverte sur elle-même")
+            cleaned["open_to"] = target
+            for other in data["rooms"].values():
+                if isinstance(other, dict) and other.get("open_to") == key:
+                    other["open_to"] = target
         room = data["rooms"].setdefault(key, {})
         for name, value in cleaned.items():
             if value is None:

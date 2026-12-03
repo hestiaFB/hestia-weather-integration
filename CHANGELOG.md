@@ -1,3 +1,13 @@
+## 4.4.3 — Une cuisine ouverte sur le salon
+
+### Nouveautés
+
+- « Ma maison », étape des pièces : « Relier deux pièces ouvertes ». Une cuisine ouverte sur le salon ne fait plus qu'un seul espace : sa surface se dit une fois, sur le salon, et la cuisine suit son chauffage. « Séparer » les remet à part.
+
+### Corrections
+
+- La question sur l'occupation de la maison ne dit plus qu'une brique la lit : aucune ne s'en sert encore.
+
 ## 4.4.2 — Ma maison pose les bonnes questions
 
 ### Nouveautés
