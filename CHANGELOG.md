@@ -1,3 +1,14 @@
+## 4.4.2 — Ma maison pose les bonnes questions
+
+### Nouveautés
+
+- « Ma maison » demande aussi, si vous la connaissez, la classe de votre DPE (de A à G), comment la maison est ventilée (rien, VMC simple flux ou double flux), si elle est occupée en journée, et si les travaux d'isolation ont moins ou plus de 10 ans.
+- Le chauffage principal se précise : pompe à chaleur air-eau ou clim réversible, radiateurs électriques ou plancher chauffant. Une réponse déjà donnée reste telle quelle.
+
+### Améliorations
+
+- Chaque question dit enfin quelles briques s'en servent vraiment, et l'encadré « Ce que chaque brique en tire » aussi.
+
 ## 4.4.1 — Ma maison, une fiche pour toutes les briques
 
 ### Nouveautés
