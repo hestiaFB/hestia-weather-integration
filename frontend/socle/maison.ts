@@ -1,4 +1,4 @@
-// « Ma maison » (socle 1.25): the description of the home that every brick reads, and its questions.
+// « Ma maison » (socle 1.25, more questions in 1.26): the description of the home that every brick reads, and its questions.
 // Loaded by the hub only when the page opens (a piece of its own, socle 1.23). Copied unchanged into each brick.
 // The questions are asked one at a time, as « Votre station » in Hestia Weather; every answer is saved at once.
 import {LitElement,html,css,nothing,type TemplateResult} from 'lit';
@@ -10,7 +10,9 @@ export interface HomeRoom {id:string;area_id:string|null;name:string;floor_id:st
 export interface Home {version:1;house:Record<string,string|string[]|number>;asked:string[];rooms:HomeRoom[];aside:{area_id:string;name:string}[];
  surface:number|null;surface_source:'manual'|'rooms'|null;rooms_surface:number|null;volume:number|null;floors:{floor_id:string;name:string}[]}
 type Brick='C'|'H'|'E';
-interface Question {key:string;title:string;why:string;reads:Brick[];options?:[string,string,string?][];multi?:boolean;number?:[number,number,number,string];rooms?:boolean}
+interface Question {key:string;title:string;why:string;reads:Brick[];options?:[string,string,string?][];multi?:boolean;number?:[number,number,number,string];rooms?:boolean;
+ // Asked only when this says so (socle 1.26: the age of the insulation work, when some was done).
+ when?:(house:Home['house'])=>boolean}
 
 const BRICKS:Record<Brick,string>={C:fr('Confort'),H:fr('Chauffage'),E:fr('Énergie')};
 // The window sides, as socle.py keeps them (French letters), shown in the user's language.
@@ -20,22 +22,33 @@ const SOURCES:Record<string,string>={hestia_comfort:fr('Confort'),hestia_heating
 export const QUESTIONS:Question[]=[
  {key:'type',title:fr('Votre logement est…'),why:fr('La forme de la maison change ses pertes : une maison a plus de murs vers dehors qu’un appartement.'),reads:['H','E'],
   options:[['maison',fr('Une maison individuelle')],['mitoyenne',fr('Une maison mitoyenne'),fr('Un ou deux murs partagés avec les voisins')],['appartement',fr('Un appartement')]]},
- {key:'annee',title:fr('Elle a été construite…'),why:fr('L’époque dit comment on isolait : presque rien avant 1975, la RT 2012 ensuite.'),reads:['C','H','E'],
+ {key:'annee',title:fr('Elle a été construite…'),why:fr('L’époque dit comment on isolait : presque rien avant 1975, la RT 2012 ensuite.'),reads:['H','E'],
   options:[['avant_1948',fr('Avant 1948')],['1948_1974',fr('De 1948 à 1974')],['1975_2000',fr('De 1975 à 2000')],['2001_2012',fr('De 2001 à 2012')],['apres_2012',fr('Après 2012')]]},
- {key:'travaux',title:fr('Quels travaux d’isolation ont été faits ?'),why:fr('Plusieurs réponses possibles. Ils comptent à la place de l’époque.'),reads:['C','H'],multi:true,
+ {key:'dpe',title:fr('Son DPE, si vous le connaissez'),why:fr('Si vous avez un diagnostic de performance énergétique (DPE), sa classe, de A à G. Les briques la comparent à ce qu’elles mesurent.'),reads:['H','E'],
+  options:[['A',fr('Classe A')],['B',fr('Classe B')],['C',fr('Classe C')],['D',fr('Classe D')],['E',fr('Classe E')],['F',fr('Classe F')],['G',fr('Classe G')]]},
+ {key:'travaux',title:fr('Quels travaux d’isolation ont été faits ?'),why:fr('Plusieurs réponses possibles. Ils comptent à la place de l’époque.'),reads:['H'],multi:true,
   options:[['combles',fr('Les combles ou le toit')],['murs',fr('Les murs')],['fenetres',fr('Les fenêtres')],['plancher',fr('Le plancher bas')]]},
- {key:'vitrage',title:fr('Les fenêtres sont surtout en…'),why:fr('Pour le ressenti près des vitres et les pertes de chaleur.'),reads:['C','H'],
+ {key:'travaux_age',title:fr('Ces travaux datent de…'),why:fr('Des combles isolés il y a trente ans ne valent pas ceux d’aujourd’hui. Pour les plus importants, s’ils ont des âges différents.'),reads:['H'],
+  when:house=>Array.isArray(house.travaux)&&house.travaux.length>0,
+  options:[['moins_10',fr('Moins de 10 ans')],['plus_10',fr('Plus de 10 ans')]]},
+ {key:'vitrage',title:fr('Les fenêtres sont surtout en…'),why:fr('Pour les pertes de chaleur par les fenêtres.'),reads:['H'],
   options:[['simple',fr('Simple vitrage')],['double',fr('Double vitrage')],['triple',fr('Triple vitrage')]]},
- {key:'murs',title:fr('Les murs sont plutôt…'),why:fr('Des murs lourds gardent la chaleur longtemps ; une maison en bois chauffe et refroidit vite.'),reads:['C','H'],
+ {key:'murs',title:fr('Les murs sont plutôt…'),why:fr('Des murs lourds gardent la chaleur longtemps ; une maison en bois chauffe et refroidit vite.'),reads:['H'],
   options:[['lourds',fr('Lourds'),fr('Pierre, brique, parpaing, béton')],['legers',fr('Légers'),fr('Ossature bois')]]},
+ {key:'ventilation',title:fr('La maison est ventilée par…'),why:fr('Après les murs, l’air renouvelé emporte le plus de chaleur. Une double flux en reprend une grande partie.'),reads:['H'],
+  options:[['aucune',fr('Rien de mécanique'),fr('Les grilles des fenêtres, on aère à la main')],['simple_flux',fr('Une VMC simple flux'),fr('Des bouches dans la cuisine et la salle de bain')],['double_flux',fr('Une VMC double flux'),fr('L’air qui sort réchauffe celui qui entre')]]},
  {key:'chauffage',title:fr('Ce qui chauffe surtout la maison'),why:fr('Le chauffage principal. L’appoint vient à la question suivante.'),reads:['H','E'],
-  options:[['poele_granules',fr('Un poêle à granulés')],['radiateurs',fr('Des radiateurs électriques')],['pac',fr('Une pompe à chaleur')],['gaz',fr('Une chaudière gaz')],['fioul',fr('Une chaudière fioul')],['bois',fr('Un poêle ou un insert à bois')]]},
+  options:[['poele_granules',fr('Un poêle à granulés')],['radiateurs',fr('Des radiateurs électriques')],['plancher',fr('Un plancher chauffant électrique'),fr('Il chauffe lentement et garde la chaleur')],
+   ['pac',fr('Une pompe à chaleur air-eau'),fr('Elle chauffe l’eau des radiateurs ou du plancher')],['clim',fr('Une clim réversible'),fr('Pompe à chaleur air-air, l’air chaud sort des splits')],
+   ['gaz',fr('Une chaudière gaz')],['fioul',fr('Une chaudière fioul')],['bois',fr('Un poêle ou un insert à bois')]]},
  {key:'appoint',title:fr('Et en appoint ?'),why:fr('Plusieurs réponses possibles.'),reads:['H','E'],multi:true,
   options:[['radiateurs',fr('Des radiateurs électriques')],['clim',fr('Une clim réversible')],['poele',fr('Un poêle à granulés')],['bois',fr('Un poêle ou un insert à bois')]]},
- {key:'eau',title:fr('L’eau chaude vient…'),why:fr('Pour séparer l’eau chaude du chauffage dans la facture.'),reads:['E','H'],
+ {key:'eau',title:fr('L’eau chaude vient…'),why:fr('Pour séparer l’eau chaude du chauffage dans la facture.'),reads:['E'],
   options:[['ballon',fr('D’un ballon électrique')],['thermodynamique',fr('D’un ballon thermodynamique')],['chaudiere',fr('De la chaudière')],['solaire',fr('D’un chauffe-eau solaire')]]},
- {key:'habitants',title:fr('Combien de personnes vivent ici ?'),why:fr('Pour comparer la consommation à celle de foyers de même taille.'),reads:['E','C'],number:[1,20,1,fr('personnes')]},
- {key:'pieces',title:fr('Vos pièces'),why:fr('Les zones de Home Assistant. Pour chacune, la surface au sol et la hauteur du sol au plafond (2,5 m le plus souvent). Décochez une pièce qui n’est pas chauffée.'),reads:['C','H','E'],rooms:true},
+ {key:'habitants',title:fr('Combien de personnes vivent ici ?'),why:fr('Pour comparer la consommation à celle de foyers de même taille.'),reads:['E'],number:[1,20,1,fr('personnes')]},
+ {key:'occupation',title:fr('En semaine, la maison est…'),why:fr('Une maison vide l’après-midi n’a pas besoin d’être chaude : pour un planning de départ et la note du chauffage.'),reads:['H'],
+  options:[['vide_journee',fr('Vide en journée'),fr('Tout le monde part le matin et rentre le soir')],['teletravail',fr('Occupée certains jours'),fr('Télétravail, temps partiel')],['toujours',fr('Presque toujours occupée'),fr('Quelqu’un est là la plupart du temps')]]},
+ {key:'pieces',title:fr('Vos pièces'),why:fr('Les zones de Home Assistant. Pour chacune, la surface au sol et la hauteur du sol au plafond (2,5 m le plus souvent). Décochez une pièce qui n’est pas chauffée.'),reads:['C'],rooms:true},
  {key:'surface',title:fr('La surface chauffée de la maison'),why:fr('La somme de vos pièces chauffées. Corrigez-la si des pièces manquent, comme un couloir ou un escalier.'),reads:['H','E'],number:[10,2000,1,'m²']},
 ];
 // The house questions a brick may ask about (all but the rooms and the surface, which have their own place).
@@ -59,6 +72,10 @@ export class HestiaMaison extends LitElement {
  private answer(key:string,value:unknown){return this.call({type:'hestia/home/house',values:{[key]:value}});}
  private room(id:string,values:Record<string,unknown>){return this.call({type:'hestia/home/room',room_id:id,values});}
  private ask(step:number){this.step=step;this.draft={};this.toTop();}
+ // A question asked only in some homes (socle 1.26), and the next or previous one to ask.
+ private shown(q:Question){return !q.when||q.when(this.home?.house??{});}
+ private nextStep(step:number){let i=step+1;while(i<QUESTIONS.length&&!this.shown(QUESTIONS[i]))i++;return i;}
+ private prevStep(step:number){let i=step-1;while(i>0&&!this.shown(QUESTIONS[i]))i--;return i;}
  private toTop(){void this.updateComplete.then(()=>{this.renderRoot.querySelector<HTMLElement>('h1,h2')?.focus({preventScroll:true});(this.closest('.content')??this.parentElement)?.scrollTo?.({top:0});});}
 
  private label(q:Question):string|null{
@@ -80,25 +97,25 @@ export class HestiaMaison extends LitElement {
 
  // The sheet: everything said, each line opening its question; the rooms in a table.
  private sheet():TemplateResult{
-  const h=this.home!,said=ANSWERS.filter(q=>this.label(q)).length,all=said===ANSWERS.length,q=(k:string)=>QUESTIONS.find(x=>x.key===k)!;
+  const h=this.home!,answers=ANSWERS.filter(x=>this.shown(x)),said=answers.filter(x=>this.label(x)).length,all=said===answers.length,q=(k:string)=>QUESTIONS.find(x=>x.key===k)!;
   const heated=h.rooms.filter(r=>r.heated),from=h.rooms.filter(r=>r.from).length,people=h.house.habitants as number|undefined;
   return html`${pageHead({title:t('Ma maison'),subtitle:t('Dite une fois, lue par toutes les briques Hestia.'),
-    state:{level:all?'ok':'todo',text:t('{n} réponses sur {total}',{n:said,total:ANSWERS.length})},
+    state:{level:all?'ok':'todo',text:t('{n} réponses sur {total}',{n:said,total:answers.length})},
     actions:[{label:h.asked.length?t('Reprendre les questions'):t('Commencer'),primary:!all,onClick:()=>this.ask(0)}]})}
-   ${!h.asked.length?noteBox(t('Décrivez votre maison une fois, pour toutes les briques.'),from?t('Onze questions, deux minutes. {n} pièces sont déjà mesurées, reprises de vos briques.',{n:from}):t('Onze questions, deux minutes. Chaque question accepte « Je ne sais pas ».')):nothing}
+   ${!h.asked.length?noteBox(t('Décrivez votre maison une fois, pour toutes les briques.'),from?t('Une quinzaine de questions, trois minutes. {n} pièces sont déjà mesurées, reprises de vos briques.',{n:from}):t('Une quinzaine de questions, trois minutes. Chaque question accepte « Je ne sais pas ».')):nothing}
    ${this.error?html`<p class="notice" role="alert">${this.error}</p>`:nothing}
    ${kpis([{value:h.surface?`${num(h.surface)} m²`:'—',label:h.surface_source==='manual'?t('chauffés, saisis à la main'):t('chauffés, somme des pièces'),level:h.surface?undefined:'todo',go:()=>this.ask(QUESTIONS.indexOf(q('surface')))},
     {value:h.volume?`${num(h.volume,0)} m³`:'—',label:t('d’air chauffé')},
     {value:`${heated.length} / ${h.rooms.length}`,label:t('pièces chauffées')},
     {value:people?String(people):'—',label:people&&h.surface?t('habitants, {n} m² chacun',{n:num(h.surface/people,0)}):t('habitants'),level:people?undefined:'todo',go:()=>this.ask(QUESTIONS.indexOf(q('habitants')))}])}
-   ${listSection(t('Le logement'),html`${this.row(q('type'),t('Maison, mitoyenne ou appartement'))}${this.row(q('annee'),t('Par grande époque'))}${this.row(q('travaux'),t('Ce qui a été refait depuis'))}${this.row(q('vitrage'),t('La plupart des fenêtres'))}${this.row(q('murs'),t('Lourds ou légers'))}`)}
+   ${listSection(t('Le logement'),html`${this.row(q('type'),t('Maison, mitoyenne ou appartement'))}${this.row(q('annee'),t('Par grande époque'))}${this.row(q('dpe'),t('Le diagnostic, de A à G'))}${this.row(q('travaux'),t('Ce qui a été refait depuis'))}${this.shown(q('travaux_age'))?this.row(q('travaux_age'),t('Il y a moins de 10 ans, ou plus')):nothing}${this.row(q('vitrage'),t('La plupart des fenêtres'))}${this.row(q('murs'),t('Lourds ou légers'))}${this.row(q('ventilation'),t('Grilles, simple ou double flux'))}`)}
    ${listSection(t('Chauffage et eau chaude'),html`${this.row(q('chauffage'),t('Ce qui chauffe surtout'))}${this.row(q('appoint'),t('En plus, quand il fait très froid'))}${this.row(q('eau'),t('D’où elle vient'))}`)}
-   ${listSection(t('Le foyer'),this.row(q('habitants'),t('Personnes qui vivent ici')))}
+   ${listSection(t('Le foyer'),html`${this.row(q('habitants'),t('Personnes qui vivent ici'))}${this.row(q('occupation'),t('Qui est là en journée'))}`)}
    ${listSection(t('Les pièces'),this.roomsTable(),{more:t('Zones de Home Assistant')})}
    <section class="hm-who" aria-label=${t('Ce que chaque brique en tire')}>
-    <div><h3>${t('Confort')}</h3><p class="muted">${t('Surface, hauteur et fenêtres de chaque pièce, vitrage et murs : le ressenti, l’aération, la buée.')}</p></div>
-    <div><h3>${t('Chauffage')}</h3><p class="muted">${t('Surface chauffée, époque, travaux, chauffage principal : la note du bilan, le coût par m², l’inertie.')}</p></div>
-    <div><h3>${t('Énergie')}</h3><p class="muted">${t('Surface, habitants, eau chaude : la consommation par m² et par personne, la part de l’eau chaude.')}</p></div>
+    <div><h3>${t('Confort')}</h3><p class="muted">${t('La surface et la hauteur de chaque pièce : le volume d’air de la pièce, pour ses conseils.')}</p></div>
+    <div><h3>${t('Chauffage')}</h3><p class="muted">${t('Surface chauffée, logement, DPE, travaux, ventilation, chauffage et présence : la note du bilan, le coût par m², l’isolation et l’inertie.')}</p></div>
+    <div><h3>${t('Énergie')}</h3><p class="muted">${t('Surface, habitants, chauffage, eau chaude, logement et DPE : la consommation par m² et par personne, la part de l’eau chaude, l’étiquette de la maison.')}</p></div>
    </section>`;
  }
 
@@ -145,12 +162,12 @@ export class HestiaMaison extends LitElement {
 
  // The questions, one at a time.
  private quiz():TemplateResult{
-  const total=QUESTIONS.length,step=this.step!;
-  if(step>=total){const s=this.home!.surface;
+  const step=this.step!,asked=QUESTIONS.filter(x=>this.shown(x)),total=asked.length;
+  if(step>=QUESTIONS.length){const s=this.home!.surface;
    return html`<div class="hm-quiz hm-done"><span class="hm-mark" aria-hidden="true">✓</span><h2 tabindex="-1">${t('C’est noté.')}</h2>
     <p class="muted">${s?t('Votre maison a {n} m² chauffés. Vos briques s’en servent dès maintenant ; tout se change ensuite sur la fiche.',{n:num(s)}):t('Vos briques s’en servent dès maintenant ; tout se change ensuite sur la fiche.')}</p>
     <button class="primary" @click=${()=>{this.step=null;this.toTop();}}>${t('Voir la fiche')}</button></div>`;}
-  const q=QUESTIONS[step],next=()=>{this.step=step+1;this.draft={};this.toTop();};
+  const q=QUESTIONS[step],at=asked.indexOf(q),next=()=>{this.step=this.nextStep(step);this.draft={};this.toTop();};
   const stored=this.home!.house[q.key],value=q.key in this.draft?this.draft[q.key]:stored;
   let body:TemplateResult;
   if(q.rooms)body=html`<div class="hm-mini">${this.home!.rooms.map(r=>html`<div class="hm-mini-row">${toggle(t('{room} chauffée',{room:r.name}),r.heated,on=>void this.room(r.id,{heated:on}),this.busy)}<b>${r.name}</b>${this.source(r)}
@@ -170,14 +187,14 @@ export class HestiaMaison extends LitElement {
    else if(q.number&&(typeof v!=='number'||v<q.number[0]||v>q.number[1])){this.error=t('Entre {min} et {max}.',{min:q.number[0],max:q.number[1]});return;}
    if(changed||q.key==='surface'||!this.home!.asked.includes(q.key)){if(!await this.answer(q.key,v===undefined?null:v))return;}
    next();};
-  return html`<div class="hm-quiz"><p class="hm-step">${t('Votre maison · {n} sur {total}',{n:step+1,total})}</p>
-   <div class="hm-progress" role="progressbar" aria-valuemin="0" aria-valuemax=${total} aria-valuenow=${step}><i style=${`width:${step/total*100}%`}></i></div>
+  return html`<div class="hm-quiz"><p class="hm-step">${t('Votre maison · {n} sur {total}',{n:at+1,total})}</p>
+   <div class="hm-progress" role="progressbar" aria-valuemin="0" aria-valuemax=${total} aria-valuenow=${at}><i style=${`width:${at/total*100}%`}></i></div>
    <h2 tabindex="-1">${t(q.title)}</h2><p class="muted">${t(q.why)}</p>${body}
    ${this.error?html`<p class="notice" role="alert">${this.error}</p>`:nothing}
    <p class="hm-read">${t('Lu par {bricks}',{bricks:q.reads.map(b=>t(BRICKS[b])).join(', ')})}</p>
-   <div class="hm-foot">${step?html`<button type="button" class="link" @click=${()=>this.ask(step-1)}>‹ ${t('Précédent')}</button>`:html`<button type="button" class="link" @click=${()=>{this.step=null;this.toTop();}}>‹ ${t('Ma maison')}</button>`}<span class="hm-sp"></span>
+   <div class="hm-foot">${step?html`<button type="button" class="link" @click=${()=>this.ask(this.prevStep(step))}>‹ ${t('Précédent')}</button>`:html`<button type="button" class="link" @click=${()=>{this.step=null;this.toTop();}}>‹ ${t('Ma maison')}</button>`}<span class="hm-sp"></span>
     ${q.rooms?nothing:html`<button type="button" class="link" ?disabled=${this.busy} @click=${async()=>{if(await this.answer(q.key,null))next();}}>${t('Je ne sais pas')}</button>`}
-    <button type="button" class="primary" ?disabled=${this.busy||!ready} @click=${save}>${step===total-1?t('Terminer'):t('Suivant')}</button></div></div>`;
+    <button type="button" class="primary" ?disabled=${this.busy||!ready} @click=${save}>${this.nextStep(step)>=QUESTIONS.length?t('Terminer'):t('Suivant')}</button></div></div>`;
  }
 
  static styles=[hubStyles,modernStyles,pageStyles,css`

@@ -491,7 +491,8 @@ try {
   assert.ok(Math.abs(records.heights[0] - records.heights[1]) < 1, `Records cards side by side: ${records.heights}`);
   assert.equal(records.hour, '24 juin · vers 16 h');
   assert.equal(records.brokenHour, false);
-  assert.match(records.title, /novembre 2026/);
+  // The card shows the current month: the test follows the calendar instead of the month it was written in.
+  assert.ok(records.title.includes(new Date().toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })), records.title);
   assert.deepEqual(records.values, ['18,4°C', '2,1°C', '—', '—']);
   assert.equal(records.columns, false);
   assert.deepEqual(records.counts, ['0 j', '0 j', '0 j', '0 j']);

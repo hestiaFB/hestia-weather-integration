@@ -27,9 +27,9 @@ from homeassistant.helpers.storage import Store
 
 from .engine import legacy
 
-SOCLE_VERSION = (1, 25)
+SOCLE_VERSION = (1, 26)
 # Which copy of a same version is the newest: written by copier.sh when the socle changes (EMPREINTE), equal in ui.ts.
-SOCLE_BUILD = "20261129.1132"
+SOCLE_BUILD = "20261203.1406"
 # 1.1: an optional `tab`, the tab's own name when it is not the brick's (« Météo » for Hestia Weather).
 # 1.2: async_register_card, the brick's card on every dashboard, also as a dashboard resource.
 # 1.3: the home page says « À découvrir » and « Voir » for the bricks not installed (same contract as 1.2).
@@ -78,8 +78,12 @@ SOCLE_BUILD = "20261129.1132"
 #       a brick may hand over what it already knows (async_seed_home, never over an answer) and change one room
 #       (async_set_room). Each change is announced (SIGNAL_HOME). Only « Ajouter une pièce » may create an area, at the
 #       user's request; an area is never renamed nor removed. An added part: the bricks' contract is otherwise unchanged.
+# 1.26: « Ma maison » asks more (still version 1, only added answers): the real energy label (dpe), the ventilation, when
+#       the home is lived in (occupation), how old the insulation work is (travaux_age), and two more main heatings
+#       (« clim » air-to-air heat pump, « plancher » electric floor heating). A brick reading `house` ignores an answer
+#       it does not know; an older copy keeps them as they are.
 # The shell's custom element carries its version: two copies never fight over one name.
-ELEMENT = "hestia-socle-1-25"
+ELEMENT = "hestia-socle-1-26"
 KEY = "hestia_socle"
 STORE_VERSION = 1
 PANEL = "hestia"
@@ -391,8 +395,14 @@ HOUSE_CHOICES = {
     "annee": ("avant_1948", "1948_1974", "1975_2000", "2001_2012", "apres_2012"),
     "vitrage": ("simple", "double", "triple"),
     "murs": ("lourds", "legers"),
-    "chauffage": ("poele_granules", "radiateurs", "pac", "gaz", "fioul", "bois"),
+    # 1.26: « pac » is an air-to-water heat pump, « clim » an air-to-air one, « plancher » an electric floor heating.
+    "chauffage": ("poele_granules", "radiateurs", "plancher", "pac", "clim", "gaz", "fioul", "bois"),
     "eau": ("ballon", "thermodynamique", "chaudiere", "solaire"),
+    # 1.26: the real energy label when known, the ventilation, when the home is lived in, how old the insulation work is.
+    "dpe": ("A", "B", "C", "D", "E", "F", "G"),
+    "ventilation": ("aucune", "simple_flux", "double_flux"),
+    "occupation": ("vide_journee", "teletravail", "toujours"),
+    "travaux_age": ("moins_10", "plus_10"),
 }
 # Several answers each; an empty list is the answer « aucun ».
 HOUSE_MULTI = {
@@ -554,6 +564,9 @@ async def async_set_house(hass, values):
                 data["house"][key] = value
             if key not in data["asked"]:
                 data["asked"].append(key)
+        # No insulation work left (or not known): its age means nothing any more.
+        if "travaux" in cleaned and not cleaned["travaux"]:
+            data["house"].pop("travaux_age", None)
         await _home_save(hass, data)
     return await async_home(hass)
 
@@ -678,7 +691,9 @@ async def _home_overview(hass):
 
 def _home_summary(view):
     """For the home page: how much of « Ma maison » is said."""
-    return {"asked": len([k for k in view["asked"] if k != "surface"]), "total": len(HOUSE_KEYS) - 1,
+    # The age of the insulation work is only asked when some work was done.
+    skipped = {"surface"} | (set() if view["house"].get("travaux") else {"travaux_age"})
+    return {"asked": len([k for k in view["asked"] if k not in skipped]), "total": len(set(HOUSE_KEYS) - skipped),
             "rooms": len(view["rooms"]), "measured": len([r for r in view["rooms"] if r["heated"] and r["surface"]]),
             "heated": len([r for r in view["rooms"] if r["heated"]]), "surface": view["surface"]}
 
