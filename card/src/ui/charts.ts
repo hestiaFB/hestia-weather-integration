@@ -18,7 +18,12 @@ export const chartY = (value: number, top: number, bottom = 0) => CHART_HEIGHT -
 /** Shape-preserving cubic curves: no overshoot, and never joined across unavailable data. */
 export function curvePaths(series: Point[], top: number, end: number, bottom = 0, span = SPAN): ChartPaths[] {
   const segments: Point[][] = []; let segment: Point[] = [];
-  for (const p of series) { if (p[1] === null) { if (segment.length > 1) segments.push(segment); segment = []; } else segment.push(p); }
+  for (const p of series) {
+    if (p[1] === null) { if (segment.length > 1) segments.push(segment); segment = []; }
+    // Two points at the same time (a live value equal in time to the last history point) would divide by zero: keep the newest.
+    else if (segment.length && p[0] <= segment[segment.length - 1][0]) segment[segment.length - 1] = p;
+    else segment.push(p);
+  }
   if (segment.length > 1) segments.push(segment);
   return segments.map(group => {
     const coords = group.map(([t, v]) => ({ x: (t - (end - span)) / span * 100, y: chartY(v!, top, bottom) }));
