@@ -1,10 +1,10 @@
-// Hestia-FB shared panel (socle v1.26): header, tabs and the home page listing every Hestia-FB brick.
+// Hestia-FB shared panel (socle v1.27): header, tabs and the home page listing every Hestia-FB brick.
 // Copied unchanged into each brick from hestia-ecosysteme/socle/ (see ECOSYSTEME.md § 8).
 import {LitElement,html,css,nothing,type PropertyValues} from 'lit';
 import {frame,hubStyles,modernStyles,hubIcon,line,motion,type NkLine} from './ui';
 import {t,fr,setLanguage,wordsReady} from './i18n';
 
-export const ELEMENT='hestia-socle-1-26';
+export const ELEMENT='hestia-socle-1-27';
 // « Ma maison » (socle 1.25), its own piece loaded when the page opens, under a name of this copy's version.
 export const HOME_ELEMENT=ELEMENT.replace('socle','maison');
 // The words of the bricks' own menus (socle 1.20), known before any brick's page is loaded.
