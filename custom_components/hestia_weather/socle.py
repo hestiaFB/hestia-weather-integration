@@ -27,9 +27,9 @@ from homeassistant.helpers.storage import Store
 
 from .engine import legacy
 
-SOCLE_VERSION = (1, 27)
+SOCLE_VERSION = (1, 28)
 # Which copy of a same version is the newest: written by copier.sh when the socle changes (EMPREINTE), equal in ui.ts.
-SOCLE_BUILD = "20261203.2033"
+SOCLE_BUILD = "20261207.1819"
 # 1.1: an optional `tab`, the tab's own name when it is not the brick's (« Météo » for Hestia Weather).
 # 1.2: async_register_card, the brick's card on every dashboard, also as a dashboard resource.
 # 1.3: the home page says « À découvrir » and « Voir » for the bricks not installed (same contract as 1.2).
@@ -86,7 +86,7 @@ SOCLE_BUILD = "20261203.2033"
 #       heating that of the room it opens to. Each room gives `open_to` (None, or the id of the room it opens to) and
 #       `space` (the id of its space's first room); the home gives `spaces`. Still version 1, only added keys.
 # The shell's custom element carries its version: two copies never fight over one name.
-ELEMENT = "hestia-socle-1-27"
+ELEMENT = "hestia-socle-1-28"
 KEY = "hestia_socle"
 STORE_VERSION = 1
 PANEL = "hestia"
@@ -399,7 +399,8 @@ HOUSE_CHOICES = {
     "vitrage": ("simple", "double", "triple"),
     "murs": ("lourds", "legers"),
     # 1.26: « pac » is an air-to-water heat pump, « clim » an air-to-air one, « plancher » an electric floor heating.
-    "chauffage": ("poele_granules", "radiateurs", "plancher", "pac", "clim", "gaz", "fioul", "bois"),
+    # 1.28: « pac_geo » a ground or water source heat pump (eau-eau, géothermie), hardly tied to the outside air.
+    "chauffage": ("poele_granules", "radiateurs", "plancher", "pac", "pac_geo", "clim", "gaz", "fioul", "bois"),
     "eau": ("ballon", "thermodynamique", "chaudiere", "solaire"),
     # 1.26: the real energy label when known, the ventilation, when the home is lived in, how old the insulation work is.
     "dpe": ("A", "B", "C", "D", "E", "F", "G"),
@@ -417,6 +418,9 @@ HOUSE_NUMBERS = {"habitants": (1, 20), "surface": (10, 2000)}
 HOUSE_KEYS = (*HOUSE_CHOICES, *HOUSE_MULTI, *HOUSE_NUMBERS)
 ROOM_NUMBERS = {"surface": (1, 500), "height": (1.8, 8)}
 SIDES = ("N", "E", "S", "O")
+# 1.28: the windows' sides on eight points, and their bearing in degrees when known (0 north, 90 east). `sides` stays
+# written with the four letters for the copies before 1.28; `facades` is the precise one.
+FACADES = ("N", "NE", "E", "SE", "S", "SO", "O", "NO")
 DEFAULT_HEIGHT = 2.5
 # An area by one of these names is outside the house until the user takes it in.
 OUTSIDE = {"jardin", "terrasse", "balcon", "exterieur", "extérieur", "dehors", "cour", "piscine", "potager", "allee", "allée",
@@ -456,9 +460,47 @@ def _clean_house(values):
     return cleaned
 
 
+def _facade_angle(facade):
+    return facade["azimuth"] if "azimuth" in facade else FACADES.index(facade["side"]) * 45
+
+
+def _clean_facades(value):
+    """The windows' sides: each {side} on eight points, or {azimuth} in degrees, whose side is then the nearest point."""
+    if not isinstance(value, list) or len(value) > 16:
+        raise ValueError("Côtés des fenêtres invalides")
+    facades = []
+    for item in value:
+        if not isinstance(item, dict) or set(item) - {"side", "azimuth"}:
+            raise ValueError("Côtés des fenêtres invalides")
+        azimuth = item.get("azimuth")
+        if azimuth is not None:
+            if isinstance(azimuth, bool) or not isinstance(azimuth, (int, float)) or not math.isfinite(azimuth) or not 0 <= azimuth < 360:
+                raise ValueError("Azimut des fenêtres : 0 à 359°")
+            azimuth = int(round(azimuth)) % 360
+            facade = {"side": FACADES[round(azimuth / 45) % 8], "azimuth": azimuth}
+        elif item.get("side") in FACADES:
+            facade = {"side": item["side"]}
+        else:
+            raise ValueError("Côtés des fenêtres invalides")
+        if facade not in facades:
+            facades.append(facade)
+    return sorted(facades, key=_facade_angle)
+
+
+def _four_sides(facades):
+    """The four letters kept for the copies before 1.28: the nearest, or both on a diagonal (NE is north and east)."""
+    near = set()
+    for facade in facades:
+        angle = _facade_angle(facade)
+        for i, side in enumerate(SIDES):
+            if abs((angle - i * 90 + 180) % 360 - 180) <= 45:
+                near.add(side)
+    return [s for s in SIDES if s in near]
+
+
 def _clean_room(values, own):
     """One room's values, checked; None removes one. Only a room Hestia keeps itself has its own name and floor."""
-    allowed = {*ROOM_NUMBERS, "sides", "heated", "open_to", *(("name", "floor_id") if own else ())}
+    allowed = {*ROOM_NUMBERS, "sides", "facades", "heated", "open_to", *(("name", "floor_id") if own else ())}
     if not isinstance(values, dict) or set(values) - allowed:
         raise ValueError("Description de la pièce invalide")
     cleaned = {}
@@ -471,6 +513,10 @@ def _clean_room(values, own):
             if not isinstance(value, list) or any(s not in SIDES for s in value):
                 raise ValueError("Côtés des fenêtres invalides")
             cleaned[key] = [s for s in SIDES if s in value]
+            if "facades" not in values:
+                cleaned["facades"] = [{"side": s} for s in cleaned[key]]
+        elif key == "facades":
+            cleaned[key] = _clean_facades(value)
         elif key == "heated":
             if not isinstance(value, bool):
                 raise ValueError("Pièce chauffée : oui ou non")
@@ -487,6 +533,11 @@ def _clean_room(values, own):
             raise ValueError("Étage inconnu")
         else:
             cleaned[key] = value
+    # The two ways of saying the windows' sides go together: removing one removes both, and `facades` decides.
+    if "sides" in cleaned and cleaned["sides"] is None or "facades" in cleaned and cleaned["facades"] is None:
+        cleaned["sides"] = cleaned["facades"] = None
+    elif "facades" in values:
+        cleaned["sides"] = _four_sides(cleaned["facades"])
     return cleaned
 
 
@@ -536,6 +587,7 @@ def _home_view(hass, data):
         room["floor"] = floors[room["floor_id"]].name if room.get("floor_id") in floors else None
         room["heated"] = room.get("heated", True) is not False
         room.setdefault("sides", [])
+        room.setdefault("facades", [{"side": s} for s in room["sides"]])
         for key in ("surface", "height", "from", "open_to"):
             room.setdefault(key, None)
     # 1.27: a room open to another shares its space: the heating and, where it gives none, the height of that room.
@@ -647,7 +699,7 @@ async def async_set_room(hass, room_id, values, source=None):
 
 async def async_seed_home(hass, source, house=None, rooms=None):
     """What a brick already knows (its domain as `source`): it fills what the description lacks, never an answer given.
-    `rooms` by area id: {surface, height, sides}. Returns the number of values taken."""
+    `rooms` by area id: {surface, height, sides or facades}. Returns the number of values taken."""
     house = _clean_house({k: v for k, v in (house or {}).items() if v is not None})
     taken = 0
     async with _home_lock(hass):
@@ -661,15 +713,15 @@ async def async_seed_home(hass, source, house=None, rooms=None):
             if not areas.async_get_area(area_id):
                 continue
             try:
-                cleaned = _clean_room({k: v for k, v in (values or {}).items() if k in (*ROOM_NUMBERS, "sides") and v not in (None, [])}, False)
+                cleaned = _clean_room({k: v for k, v in (values or {}).items() if k in (*ROOM_NUMBERS, "sides", "facades") and v not in (None, [])}, False)
             except ValueError:
                 continue
             room = data["rooms"].setdefault(area_id, {})
-            new = {k: v for k, v in cleaned.items() if k not in room}
+            new = {k: v for k, v in cleaned.items() if k not in room and not (k in ("sides", "facades") and ("sides" in room or "facades" in room))}
             if new:
                 room.update(new)
                 room.setdefault("from", source)
-                taken += len(new)
+                taken += len(new) - ("sides" in new and "facades" in new)  # the windows' sides count once
         if taken:
             await _home_save(hass, data)
     return taken
