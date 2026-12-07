@@ -1,4 +1,4 @@
-// « Ma maison » (socle 1.25, more questions in 1.26, rooms open to another in 1.27): the description of the home that every brick reads, and its questions.
+// « Ma maison » (socle 1.25, more questions in 1.26, rooms open to another in 1.27, « Aucun » and eight window sides in 1.28): the description of the home that every brick reads, and its questions.
 // Loaded by the hub only when the page opens (a piece of its own, socle 1.23). Copied unchanged into each brick.
 // The questions are asked one at a time, as « Votre station » in Hestia Weather; every answer is saved at once.
 import {LitElement,html,css,nothing,type TemplateResult} from 'lit';
@@ -8,17 +8,23 @@ import {t,fr,currentLocale} from './i18n';
 interface Hass {callWS<T>(msg:Record<string,unknown>):Promise<T>;themes?:{darkMode?:boolean};language?:string}
 export interface HomeRoom {id:string;area_id:string|null;name:string;floor_id:string|null;floor:string|null;surface:number|null;height:number|null;sides:string[];heated:boolean;from:string|null;
  // Socle 1.27: the room it is open to, and its space (an older socle gives neither).
- open_to?:string|null;space?:string}
+ open_to?:string|null;space?:string;
+ // Socle 1.28: the windows' sides on eight points, with their bearing in degrees when known.
+ facades?:Facade[]}
+type Facade={side:string;azimuth?:number};
 export interface Home {version:1;house:Record<string,string|string[]|number>;asked:string[];rooms:HomeRoom[];aside:{area_id:string;name:string}[];
  surface:number|null;surface_source:'manual'|'rooms'|null;rooms_surface:number|null;volume:number|null;floors:{floor_id:string;name:string}[]}
 type Brick='C'|'H'|'E';
-interface Question {key:string;title:string;why:string;reads:Brick[];options?:[string,string,string?][];multi?:boolean;number?:[number,number,number,string];rooms?:boolean;
+interface Question {key:string;title:string;why:string;reads:Brick[];options?:[string,string,string?][];multi?:boolean;
+ // Socle 1.28: the « Aucun » of a question with several answers (an empty list), which takes out the others.
+ none?:[string,string];number?:[number,number,number,string];rooms?:boolean;
  // Asked only when this says so (socle 1.26: the age of the insulation work, when some was done).
  when?:(house:Home['house'])=>boolean}
 
 const BRICKS:Record<Brick,string>={C:fr('Confort'),H:fr('Chauffage'),E:fr('Énergie')};
-// The window sides, as socle.py keeps them (French letters), shown in the user's language.
-const SIDES=[fr('N'),fr('E'),fr('S'),fr('O')];
+// The window sides, as socle.py keeps them (French letters), shown in the user's language: a compass rose (1.28),
+// north on top, with the bearing in degrees in its middle.
+const ROSE=[fr('NO'),fr('N'),fr('NE'),fr('O'),'',fr('E'),fr('SO'),fr('S'),fr('SE')];
 const SOURCES:Record<string,string>={hestia_comfort:fr('Confort'),hestia_heating:fr('Chauffage'),hestia_energy:fr('Énergie'),hestia_weather:fr('Météo')};
 // The questions, in the order they are asked. Their values are the ones socle.py checks (HOUSE_CHOICES, HOUSE_MULTI).
 export const QUESTIONS:Question[]=[
@@ -28,7 +34,7 @@ export const QUESTIONS:Question[]=[
   options:[['avant_1948',fr('Avant 1948')],['1948_1974',fr('De 1948 à 1974')],['1975_2000',fr('De 1975 à 2000')],['2001_2012',fr('De 2001 à 2012')],['apres_2012',fr('Après 2012')]]},
  {key:'dpe',title:fr('Son DPE, si vous le connaissez'),why:fr('Si vous avez un diagnostic de performance énergétique (DPE), sa classe, de A à G. Les briques la comparent à ce qu’elles mesurent.'),reads:['C','H','E'],
   options:[['A',fr('Classe A')],['B',fr('Classe B')],['C',fr('Classe C')],['D',fr('Classe D')],['E',fr('Classe E')],['F',fr('Classe F')],['G',fr('Classe G')]]},
- {key:'travaux',title:fr('Quels travaux d’isolation ont été faits ?'),why:fr('Plusieurs réponses possibles. Ils comptent à la place de l’époque.'),reads:['C','H'],multi:true,
+ {key:'travaux',title:fr('Quels travaux d’isolation ont été faits ?'),why:fr('Plusieurs réponses possibles. Ils comptent à la place de l’époque.'),reads:['C','H'],multi:true,none:[fr('Aucun'),fr('La maison est restée comme à sa construction')],
   options:[['combles',fr('Les combles ou le toit')],['murs',fr('Les murs')],['fenetres',fr('Les fenêtres')],['plancher',fr('Le plancher bas')]]},
  {key:'travaux_age',title:fr('Ces travaux datent de…'),why:fr('Des combles isolés il y a trente ans ne valent pas ceux d’aujourd’hui. Pour les plus importants, s’ils ont des âges différents.'),reads:['H'],
   when:house=>Array.isArray(house.travaux)&&house.travaux.length>0,
@@ -41,9 +47,10 @@ export const QUESTIONS:Question[]=[
   options:[['aucune',fr('Rien de mécanique'),fr('Les grilles des fenêtres, on aère à la main')],['simple_flux',fr('Une VMC simple flux'),fr('Des bouches dans la cuisine et la salle de bain')],['double_flux',fr('Une VMC double flux'),fr('L’air qui sort réchauffe celui qui entre')]]},
  {key:'chauffage',title:fr('Ce qui chauffe surtout la maison'),why:fr('Le chauffage principal. L’appoint vient à la question suivante.'),reads:['H','E'],
   options:[['poele_granules',fr('Un poêle à granulés')],['radiateurs',fr('Des radiateurs électriques')],['plancher',fr('Un plancher chauffant électrique'),fr('Il chauffe lentement et garde la chaleur')],
-   ['pac',fr('Une pompe à chaleur air-eau'),fr('Elle chauffe l’eau des radiateurs ou du plancher')],['clim',fr('Une clim réversible'),fr('Pompe à chaleur air-air, l’air chaud sort des splits')],
+   ['pac',fr('Une pompe à chaleur air-eau'),fr('Elle chauffe l’eau des radiateurs ou du plancher')],
+   ['pac_geo',fr('Une pompe à chaleur eau-eau ou géothermique'),fr('Ses capteurs puisent la chaleur dans le sol ou une nappe d’eau')],['clim',fr('Une clim réversible'),fr('Pompe à chaleur air-air, l’air chaud sort des splits')],
    ['gaz',fr('Une chaudière gaz')],['fioul',fr('Une chaudière fioul')],['bois',fr('Un poêle ou un insert à bois')]]},
- {key:'appoint',title:fr('Et en appoint ?'),why:fr('Plusieurs réponses possibles.'),reads:['H','E'],multi:true,
+ {key:'appoint',title:fr('Et en appoint ?'),why:fr('Plusieurs réponses possibles.'),reads:['H','E'],multi:true,none:[fr('Aucun'),fr('Seulement le chauffage principal')],
   options:[['radiateurs',fr('Des radiateurs électriques')],['clim',fr('Une clim réversible')],['poele',fr('Un poêle à granulés')],['bois',fr('Un poêle ou un insert à bois')]]},
  {key:'eau',title:fr('L’eau chaude vient…'),why:fr('Pour séparer l’eau chaude du chauffage dans la facture.'),reads:['E'],
   options:[['ballon',fr('D’un ballon électrique')],['thermodynamique',fr('D’un ballon thermodynamique')],['chaudiere',fr('De la chaudière')],['solaire',fr('D’un chauffe-eau solaire')]]},
@@ -58,10 +65,10 @@ const ANSWERS=QUESTIONS.filter(q=>!q.rooms&&q.key!=='surface');
 const num=(n:number,digits=1)=>n.toLocaleString(currentLocale(),{maximumFractionDigits:digits});
 
 export class HestiaMaison extends LitElement {
- static properties={home:{state:true},step:{state:true},busy:{state:true},error:{state:true},adding:{state:true},draft:{state:true},linking:{state:true}};
- declare home?:Home;declare step:number|null;declare busy:boolean;declare error:string;declare adding:boolean;declare draft:Record<string,unknown>;declare linking:{room?:string;to?:string}|null;
+ static properties={home:{state:true},step:{state:true},busy:{state:true},error:{state:true},adding:{state:true},draft:{state:true},linking:{state:true},bearing:{state:true}};
+ declare home?:Home;declare step:number|null;declare busy:boolean;declare error:string;declare adding:boolean;declare draft:Record<string,unknown>;declare linking:{room?:string;to?:string}|null;declare bearing:string|null;
  private currentHass?:Hass;
- constructor(){super();this.step=null;this.busy=false;this.error='';this.adding=false;this.draft={};this.linking=null;}
+ constructor(){super();this.step=null;this.busy=false;this.error='';this.adding=false;this.draft={};this.linking=null;this.bearing=null;}
  get hass(){return this.currentHass;}
  set hass(value:Hass|undefined){const first=!this.currentHass;this.currentHass=value;if(first&&value)void this.load();}
  private async call(msg:Record<string,unknown>){
@@ -121,9 +128,23 @@ export class HestiaMaison extends LitElement {
    </section>`;
  }
 
+ private facades(r:HomeRoom):Facade[]{return r.facades??r.sides.map(side=>({side}));}
  private sideButtons(r:HomeRoom){
-  return html`<span class="hm-sides" role="group" aria-label=${t('Fenêtres de {room}',{room:r.name})}>${SIDES.map(s=>html`<button type="button" aria-pressed=${String(r.sides.includes(s))} ?disabled=${this.busy}
-   @click=${()=>void this.room(r.id,{sides:r.sides.includes(s)?r.sides.filter(x=>x!==s):[...r.sides,s]})}>${t(s)}</button>`)}</span>`;
+  const list=this.facades(r),set=(f:Facade[])=>void this.room(r.id,{facades:f}),degrees=list.filter(f=>f.azimuth!=null);
+  return html`<span class="hm-rose" role="group" aria-label=${t('Fenêtres de {room}',{room:r.name})}>${ROSE.map(s=>s?html`<button type="button" aria-pressed=${String(list.some(f=>f.side===s))} ?disabled=${this.busy}
+   @click=${()=>set(list.some(f=>f.side===s)?list.filter(f=>f.side!==s):[...list,{side:s}])}>${t(s)}</button>`
+   :html`<button type="button" class="hm-deg" aria-label=${t('En degrés, pour {room}',{room:r.name})} aria-expanded=${String(this.bearing===r.id)} ?disabled=${this.busy} @click=${()=>{this.bearing=this.bearing===r.id?null:r.id;}}>°</button>`)}</span>
+   ${degrees.length?html`<small class="hm-az">${degrees.map(f=>`${f.azimuth}°`).join(', ')}</small>`:nothing}`;
+ }
+ // Socle 1.28: the windows' bearing in degrees, for a home that does not face the four points.
+ private bearingForm(r:HomeRoom){
+  const list=this.facades(r),degrees=list.filter(f=>f.azimuth!=null);
+  return html`<form class="hm-addform" @submit=${(e:Event)=>{e.preventDefault();const el=(e.target as HTMLFormElement).querySelector('input')!;
+    if(el.value===''||!el.checkValidity()){el.reportValidity();return;}void this.room(r.id,{facades:[...list,{azimuth:Number(el.value)}]}).then(done=>{if(done)el.value='';});}}>
+   <p class="muted">${t('Si vous connaissez l’orientation de chaque façade en degrés : 0 au nord, 90 à l’est, 180 au sud, 270 à l’ouest. Le côté le plus proche s’allume sur la rose.')}</p>
+   <div class="hm-fields"><label>${t('Fenêtres de {room}',{room:r.name})}<span class="hm-num"><input type="number" min="0" max="359" step="1" required><span class="nk-unit">°</span></span></label>
+    ${degrees.map(f=>html`<button type="button" class="hm-chip" aria-label=${t('Retirer {n}°',{n:f.azimuth!})} ?disabled=${this.busy} @click=${()=>void this.room(r.id,{facades:list.filter(x=>x!==f)})}>${f.azimuth}° ${t(f.side)} ×</button>`)}</div>
+   <div class="hm-actions"><button type="button" class="link" @click=${()=>{this.bearing=null;}}>${t('Annuler')}</button><button type="submit" class="primary" ?disabled=${this.busy}>${t('Ajouter')}</button></div></form>`;
  }
  private numberInput(r:HomeRoom,key:'surface'|'height',compact=false){
   const [min,max,step,unit,what]=key==='surface'?[1,500,0.5,'m²',t('Surface de {room}',{room:r.name})]:[1.8,8,0.1,'m',t('Hauteur sous plafond de {room}',{room:r.name})];
@@ -151,7 +172,8 @@ export class HestiaMaison extends LitElement {
     ${root?html`<td colspan="2">${this.parted(r,root)}</td>`:html`<td>${this.numberInput(r,'surface')}</td><td>${this.numberInput(r,'height')}</td>`}<td>${this.sideButtons(r)}</td>
     <td>${root?html`<span class="muted">${r.heated?t('Comme {room}',{room:root.name}):t('Non, comme {room}',{room:root.name})}</span>`:toggle(t('{room} chauffée',{room:r.name}),r.heated,on=>void this.room(r.id,{heated:on}),this.busy)}</td>
     <td>${r.area_id?html`<button type="button" class="link" ?disabled=${this.busy} @click=${()=>void this.call({type:'hestia/home/aside',area_id:r.area_id,aside:true})}>${t('Hors maison')}</button>`
-     :html`<button type="button" class="link" ?disabled=${this.busy} @click=${()=>void this.call({type:'hestia/home/remove_room',room_id:r.id})}>${t('Retirer')}</button>`}</td></tr>`;})}</tbody>
+     :html`<button type="button" class="link" ?disabled=${this.busy} @click=${()=>void this.call({type:'hestia/home/remove_room',room_id:r.id})}>${t('Retirer')}</button>`}</td></tr>
+    ${this.bearing===r.id?html`<tr class="hm-bearing"><td colspan="6">${this.bearingForm(r)}</td></tr>`:nothing}`;})}</tbody>
    <tfoot><tr><td>${t('Total chauffé')}</td><td colspan="5">${h.rooms_surface?`${num(h.rooms_surface)} m² · ${num(h.volume??0,0)} m³`:t('Aucune surface dite')}</td></tr></tfoot></table></div>
    ${this.addBlock()}`;
  }
@@ -193,7 +215,8 @@ export class HestiaMaison extends LitElement {
     <span class="nk-unit">${t(q.number[3])}</span>${q.key==='surface'&&this.home!.rooms_surface?html`<button type="button" class="link" @click=${()=>{this.draft={surface:null};}}>${t('Somme des pièces : {n} m²',{n:num(this.home!.rooms_surface)})}</button>`:nothing}</div>`;
   else{const picked=(o:string)=>q.multi?((value as string[]|undefined)??[]).includes(o):value===o;
    body=html`<div class=${'hm-choices'+(q.multi?' multi':'')} role="group" aria-label=${t(q.title)}>${q.options!.map(([o,l,s])=>html`<button type="button" class="hm-choice" aria-pressed=${String(picked(o))}
-    @click=${()=>{const list=(value as string[]|undefined)??[];this.draft={[q.key]:q.multi?(list.includes(o)?list.filter(x=>x!==o):[...list,o]):o};}}><span class="hm-tick"></span><span><b>${t(l)}</b>${s?html`<small>${t(s)}</small>`:nothing}</span></button>`)}</div>`;}
+    @click=${()=>{const list=(value as string[]|undefined)??[];this.draft={[q.key]:q.multi?(list.includes(o)?list.filter(x=>x!==o):[...list,o]):o};}}><span class="hm-tick"></span><span><b>${t(l)}</b>${s?html`<small>${t(s)}</small>`:nothing}</span></button>`)}
+    ${q.none?html`<button type="button" class="hm-choice hm-none" aria-pressed=${String(Array.isArray(value)&&!value.length)} @click=${()=>{this.draft={[q.key]:[]};}}><span class="hm-tick"></span><span><b>${t(q.none[0])}</b><small>${t(q.none[1])}</small></span></button>`:nothing}</div>`;}
   const changed=q.key in this.draft,ready=q.rooms||changed||stored!==undefined||(q.key==='surface'&&!!this.home!.rooms_surface);
   const save=async()=>{
    if(q.rooms){next();return;}
@@ -229,9 +252,11 @@ export class HestiaMaison extends LitElement {
   .hm-from{font-size:var(--nw-fs-label,11px);font-weight:600;color:var(--nk-accent);white-space:nowrap}.hm-from.own{color:var(--nk-muted)}
   .hm-num{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
   .hm-num input{width:76px;min-height:36px;margin:0;padding:5px 8px;text-align:right}
-  .hm-sides{display:inline-flex;gap:3px}
-  .hm-sides button{min-height:30px;width:30px;padding:0;justify-content:center;border-radius:8px;font-size:var(--nw-fs-small,12px);margin:0}
-  .hm-sides button[aria-pressed=true]{border-color:var(--nk-accent);color:var(--nk-accent);font-weight:700;background:color-mix(in srgb,var(--nk-accent) 12%,transparent)}
+  .hm-rose{display:inline-grid;grid-template-columns:repeat(3,30px);gap:3px;vertical-align:middle}
+  .hm-rose button{min-height:26px;height:26px;width:30px;padding:0;justify-content:center;border-radius:8px;font-size:var(--nw-fs-label,11px);margin:0}
+  .hm-rose .hm-deg{border-style:dashed;color:var(--nk-muted)}.hm-az{display:block;margin-top:3px;font-size:var(--nw-fs-label,11px);color:var(--nk-accent)}
+  .hm-chip{min-height:32px;border-radius:999px;padding:4px 12px;margin:0;align-self:flex-end}.hm-bearing td:last-child{padding:0;border-top:0;white-space:normal}.hm-none{border-style:dashed}
+  .hm-rose button[aria-pressed=true]{border-color:var(--nk-accent);color:var(--nk-accent);font-weight:700;background:color-mix(in srgb,var(--nk-accent) 12%,transparent)}
   .hm-addbar{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding:12px 16px;border-top:1px solid var(--nk-border)}
   .hm-add{border:1px dashed var(--nk-accent);color:var(--nk-accent);background:none;border-radius:999px;min-height:36px;padding:6px 14px;font-weight:600;margin:0}
   .hm-addform{display:grid;gap:12px;padding:14px 16px;border-top:1px solid var(--nk-border);background:color-mix(in srgb,var(--nk-accent) 6%,transparent)}

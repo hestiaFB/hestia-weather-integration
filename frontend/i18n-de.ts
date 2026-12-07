@@ -137,10 +137,6 @@ export const PANEL_DE:Record<string,string>={
  "Socle commun":"Gemeinsame Basis",
  // Station › Emplacement (emplacement.ts, docs/STATION-EMPLACEMENT.md)
  "Répondre":"Antworten",
- "NE":"NO",
- "SE":"SO",
- "SO":"SW",
- "NO":"NW",
  "Côté nord":"Nordseite",
  "Côté nord-est":"Nordostseite",
  "Côté est":"Ostseite",
