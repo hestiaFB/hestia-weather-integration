@@ -13,6 +13,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.loader import async_get_integration
 from homeassistant.util import dt as dt_util
 
+from . import memory_watch
 from .const import DOMAIN
 from .coordinator import HestiaWeatherConfigEntry
 
@@ -60,4 +61,10 @@ async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: HestiaW
             "strikes": len(coordinator.strikes), "lightning_month": coordinator.lightning_month,
             "air_forecast": coordinator.air_forecast is not None,
         }
+    # Measuring beta: the hourly readings since the start, one now, and every live object counted by type (worker thread).
+    try:
+        result["memory"] = {"readings": memory_watch.readings_of(hass), "now": memory_watch.reading(hass),
+                            "objects": await hass.async_add_executor_job(memory_watch.objects_by_type)}
+    except Exception as err:  # noqa: BLE001 - the measure is a bonus: the diagnostics come without it
+        result["memory"] = {"error": str(err)}
     return async_redact_data(result, TO_REDACT)

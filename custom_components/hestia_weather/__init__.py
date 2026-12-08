@@ -16,6 +16,7 @@ from .domain_migration import async_setup_migration
 from .draft import async_load_labels
 from .former_api import async_setup_former_api
 from .marketplace_link import async_setup_marketplace_link
+from .memory_watch import async_setup_memory_watch
 from .panel import CARD_URL, async_setup_panel
 from .socle import async_remove_card
 from .services import async_setup_services
@@ -42,6 +43,8 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     # The « Météo » tab of the shared « Hestia-FB » panel, and Hestia Weather's line on its home page.
     await async_load_labels(hass)
     await async_setup_panel(hass, version)
+    # Measuring beta: what Hestia Weather keeps in memory, every hour (memory_watch.py).
+    async_setup_memory_watch(hass)
     return True
 
 

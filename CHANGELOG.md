@@ -1,3 +1,14 @@
+## 4.4.4b1 — Bêta de mesure de la mémoire
+
+Une bêta pour trouver pourquoi la mémoire d'une petite box (Home Assistant Green) monte au fil des jours avec Hestia Weather. Aucun calcul ne change.
+
+### Nouveautés
+
+- Une fois par heure, Hestia Weather écrit dans le journal de Home Assistant une ligne « Mesure mémoire » : la mémoire de Home Assistant, et la taille de ce que Weather garde (historiques, mises de côté, abonnements des cartes, écouteurs, tâches).
+- « Télécharger les diagnostics » ajoute ces relevés de la semaine, plus le compte de tous les objets en mémoire par sorte.
+- La mesure est légère : quelques comptes par heure, une semaine de relevés gardée au plus (moins de 1 Mo). Le grand compte des objets ne se fait qu'au téléchargement des diagnostics.
+- Cette mesure sera retirée dans la prochaine version stable.
+
 ## 4.4.3 — Une cuisine ouverte sur le salon
 
 ### Nouveautés
