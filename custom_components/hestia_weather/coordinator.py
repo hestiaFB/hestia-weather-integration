@@ -22,6 +22,7 @@ from homeassistant.util import dt as dt_util
 
 from zoneinfo import ZoneInfo
 from .engine import legacy
+from . import memory_watch
 from .const import AIR_INTERVAL, DEBOUNCE_SECONDS, DOMAIN, FORECAST_INTERVAL, HISTORY_INTERVAL, LOGGER, RAIN_INTERVAL, TICK, WEEK_INTERVAL
 from .engine import lightning, open_meteo, open_meteo_forecast, station_place, waqi
 from .engine.i18n import DICTIONARIES, localized
@@ -253,6 +254,7 @@ class HestiaWeatherCoordinator(RecorderMixin, ForecastsMixin, ShadeMixin, Record
         self.retained: dict[str, dict[str, Any]] = {}
         """What was retained at the last calculation when it is not the station's own reading (api.py `station_trust`)."""
         self._records_init()
+        memory_watch.COORDINATORS.add(self)
 
     async def async_start(self) -> None:
         """First fetches, then listen to the sensors and keep each source fresh."""

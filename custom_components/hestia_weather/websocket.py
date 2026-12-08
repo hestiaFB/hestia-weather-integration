@@ -9,6 +9,7 @@ from homeassistant.components import websocket_api
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant, callback
 
+from . import memory_watch
 from .const import DOMAIN, RECORDS_VERSION, VIEW_VERSION
 from .coordinator import HestiaWeatherConfigEntry
 
@@ -92,9 +93,12 @@ def ws_subscribe(hass: HomeAssistant, connection: websocket_api.ActiveConnection
 
     @callback
     def unsubscribe() -> None:
+        memory_watch.SUBSCRIPTIONS["view"] -= 1
         remove_view()
         remove_stop()
         remove_language()
+
+    memory_watch.SUBSCRIPTIONS["view"] += 1
 
     connection.subscriptions[msg["id"]] = unsubscribe
     connection.send_result(msg["id"])
@@ -127,8 +131,11 @@ def ws_records(hass: HomeAssistant, connection: websocket_api.ActiveConnection, 
 
     @callback
     def unsubscribe() -> None:
+        memory_watch.SUBSCRIPTIONS["records"] -= 1
         leave()
         remove_day()
+
+    memory_watch.SUBSCRIPTIONS["records"] += 1
 
     connection.subscriptions[msg["id"]] = unsubscribe
     connection.send_result(msg["id"])
