@@ -5,6 +5,9 @@ name: Publier
 # - Or by hand (Actions > Publier > Run workflow), to retry a publication.
 # Title and notes come from the CHANGELOG.md section "## <version> — <title>".
 # A version with a letter (4.4.0b1) goes out as a pre-release, otherwise as the latest stable.
+# Each release carries hestia_weather.zip (the custom_components/hestia_weather folder, files at
+# the root of the zip), which HACS installs and counts (hacs.json: zip_release). After each green
+# Validate on main, the latest stable and the latest pre-release get that zip if they lack it.
 
 on:
   workflow_run:
@@ -92,10 +95,51 @@ jobs:
         run: |
           set -eu
           sha=$(git rev-parse HEAD)
+          git archive --format=zip -o "$RUNNER_TEMP/hestia_weather.zip" "$sha:custom_components/hestia_weather"
           case "$VERSION" in
             *[a-z]*) kind="--prerelease" ;;
             *) kind="--latest" ;;
           esac
           gh release create "v$VERSION" --repo "${{ github.repository }}" --target "$sha" \
-            --title "$(cat "$RUNNER_TEMP/titre.txt")" --notes-file "$RUNNER_TEMP/notes.md" $kind
+            --title "$(cat "$RUNNER_TEMP/titre.txt")" --notes-file "$RUNNER_TEMP/notes.md" $kind \
+            "$RUNNER_TEMP/hestia_weather.zip"
           echo "Publiée : v$VERSION sur $sha ($kind)" >> "$GITHUB_STEP_SUMMARY"
+
+  zip:
+    # HACS needs hestia_weather.zip on the release it installs. Attach it, built from the tag,
+    # to the latest stable and the latest pre-release when they lack it (older releases too
+    # when run by hand). Never changes a version, a tag or the notes.
+    needs: publier
+    if: >-
+      always() && (github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'))
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Joindre le zip aux releases qui n'en ont pas
+        env:
+          GH_TOKEN: ${{ secrets.PUBLIER_TOKEN }}
+        run: |
+          set -eu
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error::Le secret PUBLIER_TOKEN manque : aucun zip n'est joint."
+            exit 1
+          fi
+          git fetch -q --tags origin
+          # Latest stable and latest pre-release (newest first).
+          tags=$(gh api "repos/${{ github.repository }}/releases?per_page=30" --jq '
+            [.[] | select(.draft | not)] as $r
+            | ([$r[] | select(.prerelease | not)][0].tag_name),
+              ([$r[] | select(.prerelease)][0].tag_name)
+            | select(. != null)')
+          for tag in $tags; do
+            has=$(gh api "repos/${{ github.repository }}/releases/tags/$tag" --jq '[.assets[].name] | index("hestia_weather.zip") != null')
+            if [ "$has" = "true" ]; then echo "$tag a déjà son zip."; continue; fi
+            out="$RUNNER_TEMP/$tag/hestia_weather.zip"
+            mkdir -p "$(dirname "$out")"
+            git archive --format=zip -o "$out" "$tag:custom_components/hestia_weather"
+            gh release upload "$tag" "$out" --repo "${{ github.repository }}"
+            echo "Zip joint à $tag" >> "$GITHUB_STEP_SUMMARY"
+          done
