@@ -1,7 +1,8 @@
-## À venir
+## 4.4.4 — Choisir sa carte comme dans Hestia Confort
 
-- Carte, éditeur : le choix des cartes ressemble à celui de Hestia Confort. Après le type de carte, chaque carte du type est une case avec son icône, son nom et ce qu'elle montre (fini la liste déroulante « Format »). « Cartes à la pièce » devient « À la carte ».
-- Carte Mini : un appui sur le ressenti ouvre bien le capteur « Ressenti » de Hestia Weather, et plus le thermomètre (issue 56).
+- **Choisir sa carte** : dans l'éditeur, après le type de carte, chaque carte du type est une case avec son icône, son nom et ce qu'elle montre, comme dans Hestia Confort (fini la liste déroulante « Format »). « Cartes à la pièce » devient « À la carte ».
+- **Mini** : un appui sur le ressenti ouvre bien le capteur « Ressenti » de Hestia Weather, et plus le thermomètre (issue 56).
+- **Test de stabilité terminé** : le relevé mémoire de la bêta 4.4.4b1 (une ligne par heure dans le journal, relevés dans les diagnostics) est retiré. Rien ne change pour ceux qui ne l'avaient pas installée.
 
 ## 4.4.4b1 — Version de test de stabilité (mémoire)
 
