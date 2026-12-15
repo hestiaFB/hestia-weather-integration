@@ -213,6 +213,18 @@ try {
   // The Mini's own settings: its values and its alerts (issue #22).
   assert.ok(editor.mini.includes('mini_values') && editor.mini.includes('mini_alerts') && editor.mini.includes('hold_action'), 'Mini settings');
   report.editor = editor;
+  // The formats of the chosen kind as tiles (like Hestia Confort's editor): a tap picks one.
+  const tiles = await page.evaluate(async () => {
+    const e = document.createElement('hestia-weather-card-editor'); document.body.append(e);
+    e.hass = document.querySelector('hestia-weather-card').hass; e.setConfig({ type: 'custom:hestia-weather-card', weather_entity: 'weather.demo', format: 'temperature' });
+    let picked; e.addEventListener('config-changed', ev => { picked = ev.detail.config.format; });
+    await e.updateComplete;
+    const list = [...e.shadowRoot.querySelectorAll('.formats [data-format]')].map(b => b.dataset.format);
+    const on = e.shadowRoot.querySelector('.formats .on')?.dataset.format;
+    e.shadowRoot.querySelector('.formats [data-format="rain"]').click();
+    e.remove(); return { list, on, picked };
+  });
+  assert.ok(tiles.list.includes('rain') && !tiles.list.includes('full') && tiles.on === 'temperature' && tiles.picked === 'rain', 'Format tiles');
 
   // 10. Without the integration, or before it is set up, the card says what to do instead of staying empty.
   const problems = await page.evaluate(async () => {

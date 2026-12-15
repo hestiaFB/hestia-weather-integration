@@ -1,3 +1,7 @@
+## À venir
+
+- Carte, éditeur : le choix des cartes ressemble à celui de Hestia Confort. Après le type de carte, chaque carte du type est une case avec son icône, son nom et ce qu'elle montre (fini la liste déroulante « Format »). « Cartes à la pièce » devient « À la carte ».
+
 ## 4.4.4b1 — Version de test de stabilité (mémoire)
 
 **À n'installer que si on vous l'a demandé.** Cette bêta sert à un test de stabilité : trouver pourquoi la mémoire d'une petite box (Home Assistant Green) monte au fil des jours avec Hestia Weather. Pour tous les autres, rien ne change : restez sur la 4.4.3.
