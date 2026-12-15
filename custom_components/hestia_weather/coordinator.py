@@ -22,7 +22,6 @@ from homeassistant.util import dt as dt_util
 
 from zoneinfo import ZoneInfo
 from .engine import legacy
-from . import memory_watch
 from .const import AIR_INTERVAL, DEBOUNCE_SECONDS, DOMAIN, FORECAST_INTERVAL, HISTORY_INTERVAL, LOGGER, RAIN_INTERVAL, TICK, WEEK_INTERVAL
 from .engine import lightning, open_meteo, open_meteo_forecast, station_place, waqi
 from .engine.i18n import DICTIONARIES, localized
@@ -134,6 +133,8 @@ class Inputs:
     pressure_forecast: open_meteo_forecast.Data | None
     place_learned: dict[str, Any]
     shade: dict[str, float]
+    feels_entity: str | None = None
+    """Hestia's own « Ressenti » sensor, opened by a tap on the feeling (issue #56); None while it is disabled."""
 
     def get(self, entity_id: str) -> Any:
         state = self.states.get(entity_id)
@@ -175,7 +176,11 @@ def calculate(i: Inputs, language: str) -> Calculation:
         result = compute(get, settings, open_meteo_forecast.fill(i.hours, i.pressure_forecast), i.days, i.history, i.rain_history,
                          i.statistics, i.statistics_unit, i.now, i.zone, i.latitude, i.elevation, i.platforms, i.original_condition, i.strikes,
                          i.longitude)
-        view = to_json(result.view)
+        view = result.view
+        if i.feels_entity and view.comfort is not None:
+            # A tap on the feeling opens Hestia's « Ressenti » sensor, not the thermometer it starts from (issue #56).
+            view = replace(view, comfort=replace(view.comfort, entity=i.feels_entity))
+        view = to_json(view)
         retained = retained_now(settings, get)
     radar = i.get(i.radar_entity) if i.radar_entity else None
     chance = finite(i.get(i.chance_entity).state) if i.chance_entity and i.get(i.chance_entity) else None
@@ -254,7 +259,6 @@ class HestiaWeatherCoordinator(RecorderMixin, ForecastsMixin, ShadeMixin, Record
         self.retained: dict[str, dict[str, Any]] = {}
         """What was retained at the last calculation when it is not the station's own reading (api.py `station_trust`)."""
         self._records_init()
-        memory_watch.COORDINATORS.add(self)
 
     async def async_start(self) -> None:
         """First fetches, then listen to the sensors and keep each source fresh."""
@@ -363,7 +367,7 @@ class HestiaWeatherCoordinator(RecorderMixin, ForecastsMixin, ShadeMixin, Record
             platforms=self.platforms, original_condition=description, radar_entity=radar, chance_entity=chance, strikes=strikes,
             air_forecast=self.air_forecast, pressure_forecast=self.pressure_forecast, place_learned=self.place_learned,
             # The shade only matters to a station declared against a wall or on the roof, before the nights have learned it.
-            shade=self.shade_now() if settings.station_side else {})
+            shade=self.shade_now() if settings.station_side else {}, feels_entity=self._feels_entity())
         return self._inputs
 
     def _publish(self, inputs: Inputs, french: Calculation, views: dict[str, dict[str, Any]]) -> Snapshot:
@@ -384,6 +388,11 @@ class HestiaWeatherCoordinator(RecorderMixin, ForecastsMixin, ShadeMixin, Record
         self._count_heatwave(result.catalogue.get("canicule"), now.astimezone(inputs.zone).date())
         return Snapshot(result.local, result.brief, result.derived, french.view, result.catalogue, self.watch.states(), now,
                         french.rain_ahead, views)
+
+    def _feels_entity(self) -> str | None:
+        """This place's « Ressenti » sensor, when it is enabled (a disabled one has nothing to show)."""
+        entity_id = er.async_get(self.hass).async_get_entity_id("sensor", DOMAIN, f"{self.config_entry.entry_id}_feels_like")
+        return entity_id if entity_id and self.hass.states.get(entity_id) is not None else None
 
     def _meteo_france_sensors(self) -> tuple[str | None, str | None, str | None]:
         if self._meteo_france is None:

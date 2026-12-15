@@ -53,6 +53,19 @@ class CalculationTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(snapshot.view['location'], 'Maison')
         self.assertEqual(snapshot.views, {})
 
+    async def test_a_tap_on_the_feeling_opens_the_feels_like_sensor(self):
+        # Issue #56: the Mini's « Ressenti » opened the thermometer; it opens Hestia's own « Ressenti » sensor.
+        self.hass.states.async_set('weather.home', 'sunny', {'temperature': 31, 'humidity': 60, 'wind_speed': 5, 'friendly_name': 'Maison'})
+        before = (await self.coordinator._async_update_data()).view['comfort']
+        self.assertIsNotNone(before)
+        self.assertNotEqual(before.get('entity'), 'sensor.hestia_weather_ressenti')
+        entry = self.coordinator.config_entry
+        er.async_get(self.hass).async_get_or_create('sensor', 'hestia_weather', f'{entry.entry_id}_feels_like', suggested_object_id='hestia_weather_ressenti')
+        # Disabled (no state): nothing to show, the tap keeps its former target.
+        self.assertEqual((await self.coordinator._async_update_data()).view['comfort'].get('entity'), before.get('entity'))
+        self.hass.states.async_set('sensor.hestia_weather_ressenti', '33')
+        self.assertEqual((await self.coordinator._async_update_data()).view['comfort']['entity'], 'sensor.hestia_weather_ressenti')
+
     async def test_other_languages_come_with_the_french_view_and_go_with_their_cards(self):
         leave = self.coordinator.async_want_language('en-GB')
         snapshot = await self.coordinator._async_update_data()

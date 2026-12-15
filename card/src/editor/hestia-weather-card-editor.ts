@@ -79,6 +79,36 @@ const KINDS: Record<Kind, Format[]> = {
   piece: ['comfort', 'temperature', 'rain', 'wind', 'pressure', 'lightning', 'fire', 'water', 'river', 'air', 'forecast', 'events', 'sun', 'records'],
   small: ['mini', 'alert'],
 };
+/** Each format: its icon, its name and what it shows, as tiles under the kind (like Hestia Confort's editor). */
+const FORMAT_INFO: Record<Format, [string, string, string]> = {
+  full: ['mdi:page-layout-body', fr('Complète'), fr('la page météo : bandeau, aujourd’hui, prévisions, air')],
+  intermediate: ['mdi:image-outline', fr('Tuile carte postale'), fr('le ciel en haut, l’événement dessous')],
+  tile: ['mdi:image-outline', fr('Tuile carte postale'), fr('le ciel en haut, l’événement dessous')],
+  tile_window: ['mdi:dock-right', fr('Tuile fenêtre'), fr('la météo à gauche, le ciel à droite')],
+  tile_immersive: ['mdi:image-filter-hdr', fr('Tuile immersive'), fr('le ciel sur toute la tuile')],
+  comfort: ['mdi:home-thermometer-outline', fr('Ressenti'), fr('la température perçue et ce qui la fait varier')],
+  temperature: ['mdi:thermometer', fr('Température'), fr('et humidité : à venir, courbes et extrêmes')],
+  rain: ['mdi:weather-pouring', fr('Pluie'), fr('à venir et tombée, en barres')],
+  wind: ['mdi:weather-windy', fr('Vent'), fr('le vent du moment et sa courbe')],
+  pressure: ['mdi:gauge', fr('Pression'), fr('la pression, sa tendance et sa courbe')],
+  lightning: ['mdi:weather-lightning', fr('Éclairs'), fr('le radar des orages (Blitzortung)')],
+  fire: ['mdi:fire', fr('Feux de forêt'), fr('le radar des feux signalés (PyroVeille)')],
+  water: ['mdi:water-alert-outline', fr('Restrictions d’eau'), fr('le niveau et les usages restreints (Vigieau)')],
+  river: ['mdi:waves', fr('Rivière'), fr('hauteur, débit et courbes (CrueVeille)')],
+  air: ['mdi:flower-pollen-outline', fr('Air et pollens'), fr('aujourd’hui et demain')],
+  forecast: ['mdi:calendar-week', fr('Prévisions'), fr('les heures et les jours')],
+  events: ['mdi:timeline-clock-outline', fr('Événements'), fr('la frise des prochaines heures')],
+  sun: ['mdi:weather-sunset', fr('Soleil et lune'), fr('lever, coucher et phase de la lune')],
+  records: ['mdi:trophy-outline', fr('Records'), fr('chaleur, froid, rafale, pluie et jours comptés')],
+  mini: ['mdi:minus', fr('Mini'), fr('une ligne : le temps et quelques valeurs')],
+  alert: ['mdi:alert-outline', fr('Alerte'), fr('n’apparaît qu’en cas de vigilance ou d’alerte')],
+};
+/** One line under the tiles, for the kind. */
+const KIND_NOTE: Record<Kind, string> = {
+  large: fr('Un appui déplie une tuile ; un appui long ouvre la complète par-dessus la page.'),
+  piece: fr('Chaque carte reprend une partie de la complète, à poser où vous voulez.'),
+  small: fr('Une ligne discrète, ou une alerte qui ne se montre que si besoin.'),
+};
 const kindOf = (format: Format = 'full'): Kind => (Object.keys(KINDS) as Kind[]).find(k => KINDS[k].includes(format)) ?? 'large';
 
 @define('hestia-weather-card-editor')
@@ -138,33 +168,11 @@ export class HestiaWeatherCardEditor extends LitElement {
     const toggles = (...names: Array<keyof WeatherCardConfig>) => names.map(name => ({ name, selector: { boolean: {} } }));
     const group = (title: string, icon: string, schema: unknown[], expanded = false) => ({ type: 'expandable', name: '', title, icon, flatten: true, expanded, schema });
     const kinds = { name: 'kind', title: t('Type de carte'), required: true, selector: { select: { mode: 'list', options: [
-      { value: 'large', label: t('Grandes cartes : la page météo et la tuile') },
-      { value: 'piece', label: t('Cartes à la pièce : ressenti, pluie, vent, pression, éclairs, feux, eau, rivière, air, prévisions, événements, records') },
+      { value: 'large', label: t('Grandes cartes : la complète et les tuiles dépliables') },
+      { value: 'piece', label: t('À la carte : ressenti, température, pluie, vent, pression, éclairs, feux, eau, rivière, air, prévisions, événements, soleil, records') },
       { value: 'small', label: t('Petites cartes : une ligne ou une alerte') }] } } };
-    const all = [
-      { value: 'full', label: t('Complète : la page météo') },
-      { value: 'tile', label: t('Tuile · carte postale : le ciel en haut, l’événement dessous') },
-      { value: 'tile_window', label: t('Tuile · fenêtre : la météo à gauche, le ciel à droite') },
-      { value: 'tile_immersive', label: t('Tuile · immersive : le ciel sur toute la tuile') },
-      { value: 'mini', label: t('Mini : une seule ligne') },
-      { value: 'comfort', label: t('Ressenti : la température perçue') },
-      { value: 'temperature', label: t('Température et humidité : à venir, courbes et extrêmes') },
-      { value: 'rain', label: t('Pluie : à venir et tombée') },
-      { value: 'wind', label: t('Vent : le vent du moment et sa courbe') },
-      { value: 'pressure', label: t('Pression : la pression et sa courbe') },
-      { value: 'lightning', label: t('Éclairs : le radar des orages (Blitzortung)') },
-      { value: 'fire', label: t('Feux de forêt : le radar des feux signalés (PyroVeille)') },
-      { value: 'water', label: t('Restrictions d’eau : le niveau et les usages restreints (Vigieau)') },
-      { value: 'river', label: t('Rivière : hauteur, débit et courbes (CrueVeille)') },
-      { value: 'air', label: t('Air et pollens : aujourd’hui et demain') },
-      { value: 'forecast', label: t('Prévisions : les heures et les jours') },
-      { value: 'events', label: t('Événements : la frise des prochaines heures') },
-      { value: 'sun', label: t('Soleil et lune : lever, coucher et phase de la lune') },
-      { value: 'records', label: t('Records : chaleur, froid, rafale, pluie et jours comptés') },
-      { value: 'alert', label: t('Alerte : visible seulement en cas de vigilance ou d’alerte') }];
-    const listed = KINDS[kindOf(this.config?.format)];
-    const format = [kinds, { name: 'format', required: true, selector: { select: { mode: 'dropdown',
-      options: listed.map(f => all.find(o => o.value === f)!) } } }];
+    // The formats of the kind are tiles under this list (see formats()), as in Hestia Confort's editor.
+    const format = [kinds];
     const blocks = { name: 'tile_blocks', selector: { select: { multiple: true, reorder: true, mode: 'list', options: [
       { value: 'bulletin', label: t('Bulletin du jour') }, { value: 'events', label: t('Événements (la frise)') },
       { value: 'moments', label: t('Les prochains moments (soir, nuit, matin…)') }, { value: 'forecast', label: t('Prévisions (heures ou jours)') }] } } };
@@ -276,6 +284,8 @@ export class HestiaWeatherCardEditor extends LitElement {
       : { tap_action: 'toggle', hold_action: this.config.weather_path ? 'page' : 'popup' };
     const data = Object.fromEntries(Object.entries({ ...defaults, ...presses, ...blocks, ...this.config, kind: kindOf(this.config.format) }).filter(([key]) => key !== 'type'));
     const one = this.entries?.length === 1 ? this.entries[0] : undefined;
+    const schema = this.schema(), cut = schema.findIndex(x => (x as { name?: string }).name === 'kind') + 1;
+    const form = (part: unknown[]) => html`<ha-form .hass=${this.hass} .data=${data} .schema=${part} .computeLabel=${this.computeLabel} .computeHelper=${this.computeHelper} @value-changed=${this.changed}></ha-form>`;
     return html`
       ${this.entries === null ? html`<p class="note warn">${t('L’intégration Hestia Weather ne répond pas : la carte en a besoin depuis la version 2.0.')}
           ${t('Déjà téléchargée ?')} <a href="/config/integrations/dashboard/add?domain=hestia_weather" @click=${this.follow}>${t('Ajoutez-la')}</a>.
@@ -283,7 +293,16 @@ export class HestiaWeatherCardEditor extends LitElement {
         : this.entries?.length === 0 ? html`<p class="note warn">${t('Ajoutez l’intégration Hestia Weather : Paramètres → Appareils et services.')}</p>`
         : html`<p class="note">${one ? html`${t('Lieu :')} <b>${one.title}</b>. ` : nothing}${t('Les sources (prévisions, station, air et pollens) se règlent dans')}
           <a href=${SETTINGS} @click=${this.follow}>${t('l’intégration Hestia Weather')}</a>.</p>`}
-      <ha-form .hass=${this.hass} .data=${data} .schema=${this.schema()} .computeLabel=${this.computeLabel} .computeHelper=${this.computeHelper} @value-changed=${this.changed}></ha-form>`;
+      ${form(schema.slice(0, cut))}${this.formats()}${form(schema.slice(cut))}`;
+  }
+  /** The formats of the chosen kind as tiles: an icon, a name, what it shows (like Hestia Confort's editor). */
+  private formats() {
+    const f = this.config!.format ?? 'full', kind = kindOf(f);
+    const pick = (value: Format) => { if (value !== f) this.changed(new CustomEvent('value-changed', { detail: { value: { format: value } } })); };
+    return html`<div class="formats" role="radiogroup" aria-label=${t('Format')}>${KINDS[kind].map(k => {
+      const [icon, name, text] = FORMAT_INFO[k];
+      return html`<button type="button" role="radio" aria-checked=${k === f ? 'true' : 'false'} class=${k === f ? 'on' : ''} data-format=${k} @click=${() => pick(k)}><ha-icon icon=${icon}></ha-icon><b>${t(name)}</b><span>${t(text)}</span></button>`;
+    })}</div><p class="note hint">${t(KIND_NOTE[kind])}</p>`;
   }
   /** A link inside Home Assistant opens there, without reloading the page. */
   private follow = (e: MouseEvent) => {
@@ -295,5 +314,15 @@ export class HestiaWeatherCardEditor extends LitElement {
     .note { color:var(--secondary-text-color); font-size:var(--nw-fs-small,12px); line-height:1.6; margin:0 0 16px; }
     .note.warn { color:var(--primary-text-color); }
     a { color:var(--primary-color); }
+    .formats { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:8px; margin:4px 0 6px; }
+    .formats button { all:unset; box-sizing:border-box; display:flex; flex-direction:column; gap:4px; padding:10px 12px; border:1px solid var(--divider-color); border-radius:12px; cursor:pointer; color:var(--primary-text-color); font-size:var(--nw-fs-small,12px); line-height:1.45; }
+    .formats button:hover { border-color:var(--secondary-text-color); }
+    .formats button:focus-visible { outline:2px solid var(--primary-color); outline-offset:2px; }
+    .formats button.on { border:2px solid var(--primary-color); padding:9px 11px; }
+    .formats ha-icon { --mdc-icon-size:20px; color:var(--secondary-text-color); }
+    .formats button.on ha-icon { color:var(--primary-color); }
+    .formats b { font-size:var(--nw-fs-text,14px); font-weight:500; }
+    .formats span { color:var(--secondary-text-color); }
+    .note.hint { margin:0 0 16px; }
   `;
 }
