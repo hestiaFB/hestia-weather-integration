@@ -71,6 +71,19 @@ blueprint:
       default: ""
       selector:
         text:
+    effacer:
+      name: Effacer au bout de (facultatif)
+      description: >-
+        Android seulement : le message disparaît tout seul du téléphone après ce nombre d’heures, par exemple 6 pour qu’il soit parti
+        l’après-midi. 0 : il reste jusqu’à ce que vous l’effaciez.
+      default: 0
+      selector:
+        number:
+          min: 0
+          max: 24
+          step: 1
+          unit_of_measurement: h
+          mode: slider
     enceintes:
       name: Enceintes (facultatif)
       description: Le message y est lu à voix haute, avec la voix choisie juste en dessous.
@@ -116,11 +129,14 @@ variables:
   icone: !input icone
   camera: !input camera
   lien: !input lien
-  # What the Home Assistant app shows with the message: its tag, its icon, a camera's image, the page it opens.
+  effacer: !input effacer
+  # What the Home Assistant app shows with the message: its tag, its icon, a camera's image, the page it opens,
+  # and when it goes by itself (Android's timeout, in seconds; issue #19).
   donnees: >-
     {% set d = {'tag': 'hestia_weather_bulletin', 'notification_icon': icone or 'mdi:weather-partly-cloudy'} %}
     {% if camera %}{% set d = dict(d, image='/api/camera_proxy/' ~ camera) %}{% endif %}
     {% if lien %}{% set d = dict(d, clickAction=lien, url=lien) %}{% endif %}
+    {% if effacer | int(0) > 0 %}{% set d = dict(d, timeout=(effacer | int(0)) * 3600) %}{% endif %}
     {{ d }}
   enceintes: !input enceintes
   voix: !input voix

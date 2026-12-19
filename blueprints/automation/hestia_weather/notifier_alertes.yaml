@@ -70,6 +70,19 @@ blueprint:
       default: ""
       selector:
         text:
+    effacer:
+      name: Effacer le message de fin au bout de (facultatif)
+      description: >-
+        Android seulement : le message « c’est fini » disparaît tout seul du téléphone après ce nombre d’heures. Les messages d’une
+        alerte en cours restent toujours, pour ne pas la rater. 0 : il reste jusqu’à ce que vous l’effaciez.
+      default: 0
+      selector:
+        number:
+          min: 0
+          max: 24
+          step: 1
+          unit_of_measurement: h
+          mode: slider
     enceintes:
       name: Enceintes (facultatif)
       description: Le message y est lu à voix haute, avec la voix choisie juste en dessous.
@@ -129,6 +142,7 @@ variables:
   icone: !input icone
   camera: !input camera
   lien: !input lien
+  effacer: !input effacer
   enceintes: !input enceintes
   voix: !input voix
   annonces_debut: !input annonces_debut
@@ -161,12 +175,14 @@ variables:
     canicule: mdi:sun-thermometer
     uv_fort: mdi:weather-sunny-alert
   titre: "{{ 'Météo' if etat == 'fin' else noms.get(type, 'Météo') }}"
-  # What the Home Assistant app shows with the message: its tag, its icon, a camera's image, the page it opens.
+  # What the Home Assistant app shows with the message: its tag, its icon, a camera's image, the page it opens,
+  # and when it goes by itself (Android's timeout, in seconds; issue #19).
   donnees: >-
     {% set d = {'tag': 'hestia_weather_' ~ type, 'notification_icon': icone or icones.get(type, 'mdi:weather-cloudy-alert')} %}
     {% set d = dict(d, color=('#43A047' if etat == 'fin' else ['#FBC02D', '#FBC02D', '#FB8C00', '#E53935'][[niveau, 3] | min])) %}
     {% if camera %}{% set d = dict(d, image='/api/camera_proxy/' ~ camera) %}{% endif %}
     {% if lien %}{% set d = dict(d, clickAction=lien, url=lien) %}{% endif %}
+    {% if etat == 'fin' and effacer | int(0) > 0 %}{% set d = dict(d, timeout=(effacer | int(0)) * 3600) %}{% endif %}
     {{ d }}
 
 conditions:
