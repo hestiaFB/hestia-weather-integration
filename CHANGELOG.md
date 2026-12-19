@@ -1,3 +1,7 @@
+## 4.4.5 — Un message qui s'efface tout seul
+
+- **Modèles d'automatisation** (issue 19) : nouveau réglage « Effacer au bout de » dans « Le bulletin du matin » et « Notifier les alertes ». Le message disparaît tout seul du téléphone après le nombre d'heures choisi (Android seulement, l'application iPhone ne le permet pas). Pour les alertes, seul le message « c'est fini » s'efface : une alerte en cours reste toujours visible, pour ne pas la rater. Par défaut, rien ne change. Réimportez le modèle pour voir ce réglage.
+
 ## 4.4.4 — Choisir sa carte comme dans Hestia Confort
 
 - **Choisir sa carte** : dans l'éditeur, après le type de carte, chaque carte du type est une case avec son icône, son nom et ce qu'elle montre, comme dans Hestia Confort (fini la liste déroulante « Format »). « Cartes à la pièce » devient « À la carte ».
