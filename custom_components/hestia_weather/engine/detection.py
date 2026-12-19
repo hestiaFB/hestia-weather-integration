@@ -58,11 +58,13 @@ def is_provider(state: StateLike, entry: Mapping[str, Any], provider: str) -> bo
     return entry.get("platform") == provider or bool(re.search(WEATHER_PROVIDERS[provider], normal(state.attributes.get("attribution"))))
 
 _WIND_UNITS = r"^(km/h|m/s|mph|kn|kt|kts|knots?)$"
+_WIND_CLASSES = ("wind_speed", "speed")
+"""BTHome (a WS90 « powered by Shelly » over Bluetooth) gives its wind and gusts as a plain « speed », not « wind_speed » (issue 102)."""
 _PHYSICAL: dict[str, tuple[tuple[str, ...], str]] = {
     "temperature_entity": (("temperature",), r"^(°?[cf]|k)$"), "dew_point_entity": (("temperature",), r"^(°?[cf]|k)$"),
     "humidity_entity": (("humidity",), r"^%$"), "pressure_entity": (("pressure", "atmospheric_pressure"), r"^(hpa|pa|kpa|mbar|inhg|mmhg)$"),
-    "wind_speed_entity": (("wind_speed",), _WIND_UNITS), "wind_gust_entity": (("wind_speed",), _WIND_UNITS),
-    "max_daily_gust_entity": (("wind_speed",), _WIND_UNITS), "wind_bearing_entity": (("wind_direction",), r"^(°|deg|degrees?)$"),
+    "wind_speed_entity": (_WIND_CLASSES, _WIND_UNITS), "wind_gust_entity": (_WIND_CLASSES, _WIND_UNITS),
+    "max_daily_gust_entity": (_WIND_CLASSES, _WIND_UNITS), "wind_bearing_entity": (("wind_direction",), r"^(°|deg|degrees?)$"),
     "illuminance_entity": (("illuminance",), r"^(lx|lux)$"), "solar_radiation_entity": (("irradiance",), r"^k?w/(m²|m2)$"),
     "rain_rate_entity": (("precipitation_intensity",), r"^(mm|in|inch)/h$"), "temperature_trend_entity": (("temperature",), r"^(°?[cf])/h$"),
 }
@@ -189,7 +191,9 @@ def _function_matches(state: StateLike, field: str, entry: Mapping[str, Any] | N
         return False
     if field == "wind_speed_entity" and re.search(r"direction|bearing|gust|rafale|max", t):
         return False
-    if field == "wind_gust_entity" and (re.search(r"direction|bearing|max|daily", t) or not STATION_RULES[field].search(t)):
+    if field == "wind_gust_entity" and (re.search(r"direction|bearing|max|daily", t) or (
+            not STATION_RULES[field].search(t) and STATION_RULES["wind_speed_entity"].search(t))):
+        # A sensor named for the mean wind is not the gust; one named « Speed 2 » may be (BTHome, issue 102).
         return False
     if field in ("max_daily_gust_entity", "dew_point_entity") and not STATION_RULES[field].search(t):
         return False
@@ -773,17 +777,48 @@ def fill(states: Sequence[StateLike], registry: Registry, devices: Devices, opti
                 *(("atmo_area", "pollen_source", "pollens", "pollen_risk_entity") if category == "atmo" else ())]
         detected = {k: found[k] for k in keys if k in found and not (k == "station_device_id" and search.get(k) == "")}
         # A chosen generic station can expose renamed sensors through their physical type.
-        if category == "station" and search.get("station_device_id") and not netatmo_module(devices.get(search["station_device_id"])):
-            for field in ("temperature_entity", "humidity_entity", "pressure_entity", "illuminance_entity", "solar_radiation_entity"):
-                if search.get(field) is not None or field in detected:
-                    continue
-                ids = [i for i in manual_candidates(states, field, registry, search)
-                       if (registry.get(i) or {}).get("device_id") == search["station_device_id"]
-                       and not re.search(r"indoor|interieur|dew|rosee|humidex|apparent|wind.?chill|heat.?index|trend|tendance",
-                                         normal(f"{i} {by_id[i].attributes.get('friendly_name') or ''}"))]
-                if len(ids) == 1:
-                    detected[field] = ids[0]
+        # So can the station found from its thermometer: a WS90 over BTHome names its sensors « Speed », « Speed 2 », « Direction »
+        # (issue 102), with nothing saying wind.
+        device = search.get("station_device_id") or (detected.get("station_device_id") if category == "station" else None)
+        if category == "station" and device and not netatmo_module(devices.get(device)):
+            _fill_by_measure(states, registry, search, device, detected, by_id)
     return {**options, **detected}
+
+
+_BY_MEASURE = ("temperature_entity", "humidity_entity", "pressure_entity", "illuminance_entity", "solar_radiation_entity", "wind_bearing_entity",
+               "uv_index_entity")
+_NOT_BY_MEASURE = r"indoor|interieur|dew|rosee|humidex|apparent|wind.?chill|heat.?index|trend|tendance|sun|soleil|elevation|azimut|max"
+
+
+def _fill_by_measure(states: Sequence[StateLike], registry: Registry, search: Mapping[str, Any], device: str, detected: dict[str, Any],
+                     by_id: Mapping[str, StateLike]) -> None:
+    """The fields still empty taken from the station device by their physical measure alone, when only one sensor of the device fits:
+    a station sensor named after its measure only (« Pressure », « Direction ») still says what it is by its type and unit."""
+    options = {**search, "station_device_id": device}
+    taken = {v for v in (*search.values(), *detected.values()) if isinstance(v, str)}
+
+    def own(field: str) -> list[str]:
+        return [i for i in manual_candidates(states, field, registry, options)
+                if (registry.get(i) or {}).get("device_id") == device and i not in taken and measurement_matches(by_id[i], field)
+                and not re.search(_NOT_BY_MEASURE, normal(f"{i} {by_id[i].attributes.get('friendly_name') or ''}"))]
+
+    for field in _BY_MEASURE:
+        if search.get(field) is not None or field in detected:
+            continue
+        ids = own(field)
+        if len(ids) == 1:
+            detected[field] = ids[0]
+            taken.add(ids[0])
+    # Wind and gusts share one measure: a lone speed is the wind; two unnamed ones are the wind, then the gusts (« Speed »,
+    # « Speed 2 »: the order a WS90 sends them in), unless a name says which is the gust.
+    has = {f: search.get(f) is not None or f in detected for f in ("wind_speed_entity", "wind_gust_entity")}
+    if has["wind_speed_entity"]:
+        return
+    speeds = sorted(own("wind_speed_entity"))
+    if len(speeds) == 1:
+        detected["wind_speed_entity"] = speeds[0]
+    elif len(speeds) == 2 and not has["wind_gust_entity"]:
+        detected["wind_speed_entity"], detected["wind_gust_entity"] = speeds
 
 
 # ---- Station models, for the form ----

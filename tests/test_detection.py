@@ -404,3 +404,50 @@ def test_kept_between_commands_gives_the_same_lists_and_follows_changes() -> Non
     assert command(attrs, {"sensor.gw2000a_outdoor_temperature": {"platform": "ecowitt", "device_id": "gw", "disabled_by": "user"}}) == ([], [])
     assert command(attrs, registry) == plain
     detection.forget()
+
+
+# ── A WS90 « powered by Shelly » over Bluetooth (BTHome), issue 102 ───────────
+
+def bthome_ws90(lang: str = "en") -> tuple[list[State], dict[str, dict[str, Any]]]:
+    names = {"en": ("temperature", "humidity", "speed", "speed_2", "direction", "pressure", "illuminance", "uv_index", "dew_point", "precipitation",
+                    "battery"),
+             "fr": ("temperature", "humidite", "vitesse", "vitesse_2", "direction", "pression", "eclairement", "indice_uv", "point_de_rosee",
+                    "precipitations", "batterie")}[lang]
+    kinds = [("temperature", "°C"), ("humidity", "%"), ("speed", "m/s"), ("speed", "m/s"), (None, "°"), ("pressure", "mbar"), ("illuminance", "lx"),
+             (None, None), ("temperature", "°C"), ("precipitation", "mm"), ("battery", "%")]
+    prefix = "sensor.sbws_90cm_a1b2_"
+    every, registry = [], {}
+    for name, (cls, unit) in zip(names, kinds):
+        attributes = {k: v for k, v in (("device_class", cls), ("unit_of_measurement", unit), ("state_class", "measurement")) if v}
+        every.append(State(prefix + name, "3", attributes))
+        registry[prefix + name] = {"platform": "bthome", "device_id": "ws90", "translation_key": "dew_point" if name in ("dew_point", "point_de_rosee") else None}
+    return every, registry
+
+
+@pytest.mark.parametrize("lang", ["en", "fr"])
+def test_takes_each_measure_of_a_bthome_ws90_from_its_type_issue_102(lang: str) -> None:
+    every, registry = bthome_ws90(lang)
+    p = "sensor.sbws_90cm_a1b2_"
+    found = fill(every, registry, {}, {**BASE, "temperature_entity": p + "temperature"}, "station")
+    speed, gust, pressure, light = {"en": ("speed", "speed_2", "pressure", "illuminance"), "fr": ("vitesse", "vitesse_2", "pression", "eclairement")}[lang]
+    assert found["station_device_id"] == "ws90"
+    assert {k: found.get(k) for k in ("wind_speed_entity", "wind_gust_entity", "wind_bearing_entity", "pressure_entity", "illuminance_entity")} == {
+        "wind_speed_entity": p + speed, "wind_gust_entity": p + gust, "wind_bearing_entity": p + "direction", "pressure_entity": p + pressure,
+        "illuminance_entity": p + light}
+    assert found.get("humidity_entity", "").startswith(p) and found.get("uv_index_entity", "").startswith(p)
+    # The dew point is no thermometer, and the battery no humidity.
+    assert found["temperature_entity"] == p + "temperature" and "batter" not in found["humidity_entity"]
+
+
+def test_offers_a_plain_speed_for_the_wind_by_hand() -> None:
+    every, registry = bthome_ws90()
+    assert "sensor.sbws_90cm_a1b2_speed" in manual_candidates(every, "wind_speed_entity", registry, {"station_device_id": "ws90"})
+    assert "sensor.sbws_90cm_a1b2_speed_2" in manual_candidates(every, "wind_gust_entity", registry, {"station_device_id": "ws90"})
+
+
+def test_a_named_gust_beside_a_plain_speed_stays_the_gust() -> None:
+    every, registry = bthome_ws90()
+    every[3] = State("sensor.sbws_90cm_a1b2_gust", "5", every[3].attributes)
+    registry = {s.entity_id: {"platform": "bthome", "device_id": "ws90"} for s in every}
+    found = fill(every, registry, {}, {**BASE, "temperature_entity": "sensor.sbws_90cm_a1b2_temperature"}, "station")
+    assert found["wind_speed_entity"] == "sensor.sbws_90cm_a1b2_speed" and found["wind_gust_entity"] == "sensor.sbws_90cm_a1b2_gust"

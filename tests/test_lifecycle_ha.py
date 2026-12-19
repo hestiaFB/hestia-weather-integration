@@ -49,3 +49,26 @@ class LifecycleTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(dict(self.hass.bus.async_listeners()), before)
         self.assertEqual(len([t for t in self.hass.loop._scheduled if not t.cancelled()]), timers)
         self.assertIsNone(coordinator._cancel_retry)
+
+
+class RemovalTests(unittest.IsolatedAsyncioTestCase):
+    async def test_a_removed_place_leaves_none_of_its_files(self):
+        from custom_components.hestia_weather import async_remove_entry
+        from custom_components.hestia_weather.coordinator import alert_store
+        from custom_components.hestia_weather.place.records import records_store
+        from custom_components.hestia_weather.place.shade import place_store, shade_store
+        with tempfile.TemporaryDirectory() as temp:
+            hass = HomeAssistant(temp)
+            hass.config_entries = ConfigEntries(hass, {})
+            await hass.config_entries.async_initialize()
+            stores = (alert_store, records_store, shade_store, place_store)
+            for store in stores:
+                await store(hass, 'gone').async_save({'x': 1})
+            await store(hass, 'kept').async_save({'x': 1})
+            entry = type('Entry', (), {'entry_id': 'gone'})()
+            with patch('custom_components.hestia_weather.async_remove_card', AsyncMock()):
+                await async_remove_entry(hass, entry)
+            for store in stores:
+                self.assertIsNone(await store(hass, 'gone').async_load())
+            self.assertIsNotNone(await place_store(hass, 'kept').async_load())
+            await hass.async_stop()
