@@ -1,3 +1,8 @@
+## 4.4.6 — La WS90 « Shelly » trouvée en entier
+
+- **Station Ecowitt WS90 vendue par Shelly** (issue 102) : reliée en Bluetooth (BTHome), elle nomme ses capteurs d'après leur mesure seule (« Vitesse », « Vitesse 2 », « Direction », « Pression », « Éclairement »), sans dire « vent » : Hestia Weather pouvait ne trouver que la température et l'humidité. Une fois la station trouvée par son thermomètre, chaque mesure encore vide est prise sur la même station d'après son type et son unité : vent, rafales, direction, pression, lumière, UV. Le vent de type « vitesse » peut aussi se choisir à la main.
+- **Un lieu supprimé ne laisse plus de fichiers** : ce qu'il avait appris de l'ombre et de la station s'efface avec lui.
+
 ## 4.4.5 — Un message qui s'efface tout seul
 
 - **Modèles d'automatisation** (issue 19) : nouveau réglage « Effacer au bout de » dans « Le bulletin du matin » et « Notifier les alertes ». Le message disparaît tout seul du téléphone après le nombre d'heures choisi (Android seulement, l'application iPhone ne le permet pas). Pour les alertes, seul le message « c'est fini » s'efface : une alerte en cours reste toujours visible, pour ne pas la rater. Par défaut, rien ne change. Réimportez le modèle pour voir ce réglage.
