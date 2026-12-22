@@ -110,6 +110,18 @@ try {
     return { id, open: !!card.shadowRoot.querySelector('dialog')?.open };
   });
   assert.ok(detail.id?.startsWith('sensor.'), 'A value opens its sensor'); assert.equal(detail.open, false, 'The window closes first');
+  // Redrawn right after it closes (before the browser tells it), the window does not open again and the tile keeps the keyboard.
+  await tile.focus(); await page.keyboard.press('Shift+Enter');
+  for (let i = 0; i < 20 && !(await state()).dialog; i++) await sleep(100);
+  const reopened = await page.evaluate(async () => {
+    const card = document.querySelector('hestia-weather-card'), dialog = card.shadowRoot.querySelector('dialog'), show = dialog.showModal; let again = 0;
+    dialog.showModal = function () { again++; show.call(this); };
+    dialog.querySelector('.nw-panel [data-entity]').click();
+    const fold = async () => { card.shadowRoot.querySelector('.nw-tilecard').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); await card.updateComplete; };
+    await fold(); await fold(); await new Promise(r => setTimeout(r, 100));
+    return again;
+  });
+  assert.equal(reopened, 0, 'A closed window stays closed when the card is redrawn');
   // Keyboard: Enter folds, Shift+Enter opens the full card, Escape closes it.
   await tile.focus(); await page.keyboard.press('Enter'); await sleep(100);
   assert.equal((await state()).open, false, 'Enter folds');
