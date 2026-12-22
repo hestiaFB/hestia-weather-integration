@@ -53,6 +53,21 @@ describe('The sky and its places', () => {
     expect(read({ ...base, hour: 23, moonrise: -1, moonset: -1 }).showMoon).toBe(true);
     expect(read({ ...base, hour: 23, condition: 'cloudy' }).showMoon).toBe(false);
   });
+  it('lights the home alone when only its own lights are on, and leaves the neighbours to the hour', () => {
+    const HOME = '#ffdf8c', NEIGHBOURS = /#ffd98a|#ffdc8a/;
+    for (const place of PLACES) for (const season of ['winter', 'summer']) {
+      const drawn = (lights: string, hour: number) => { const { sky, land } = draw({ place, season, lights, hour, sunrise: 7, sunset: 19 }); return sky + land; };
+      expect(drawn('on', 13), place).toContain(HOME);
+      expect(drawn('on', 13), place).not.toMatch(NEIGHBOURS);
+      expect(drawn('auto', 13), place).not.toContain(HOME);
+    }
+    for (const hour of [3, 13, 18.8, 21, 23]) {
+      const [on, off, auto] = ['on', 'off', 'auto'].map(lights => read({ ...base, hour, lights, sunrise: 7, sunset: 19 }));
+      for (const o of [on, off]) expect([o.town, o.shops, o.street], `${hour}`).toEqual([auto.town, auto.shops, auto.street]);
+      expect([on.lit, off.lit, off.lamp]).toEqual([true, false, false]);
+    }
+    expect(read({ ...base, hour: 21, sunset: 19, lights: 'off' })).toMatchObject({ town: true, street: true, lit: false });
+  });
   it('is lighter in low quality', () => {
     for (const [condition, part] of [['pouring', 'class="d"'], ['snowy', 'class="s"']] as const)
       expect(count(draw({ condition }, true).moving, part)).toBeLessThan(count(draw({ condition }).moving, part) * .6);

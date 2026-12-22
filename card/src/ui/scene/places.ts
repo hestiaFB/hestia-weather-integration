@@ -25,8 +25,8 @@ export function tree(q:Palette,o:Sky,x:number,b:number,s:number,k=.4){const L=q.
  d+=P(blob(c),F(T(L.leaf2)))+P(blob(c.map(([a,e,r])=>[a+sg*r*.2,e-r*.2,r*.76])),F(T(L.leaf)));
  if(o.season==='spring')d+=P(blob([[-.4,-1.2],[.1,-1.7],[.45,-1.35],[-.15,-1.35],[.25,-1.05],[-.35,-1.8],[.5,-1.75]].map(([a,e])=>[x+a*s,b+e*s,s*.055])),F(T('#fbdbe6')));
  if(o.sc>.3)d+=P(blob(c.slice(3).concat([c[0]]).map(([a,e,r])=>[a,e-r*.45,r*.55])),F(q.snow));return d;}
-const lampPost=(q:Palette,o:Sky,u:string,x:number,b:number,h=62)=>`<path d="M${x},${b}V${b-h}M${x},${b-h+2}H${x+9}" fill="none" stroke="${q.F(q.T('#3c444e'),.4)}" stroke-width="2.2"/>${o.lamp?`<circle cx="${x+9}" cy="${b-h+9}" r="18" fill="url(#${u}hg)"/>`:''}${P(`M${x+5},${b-h+3}h8l-1.5,9h-5Z`,o.lamp?'#fff0c0':q.F(q.T('#a8bccb'),.4))}`;
-const share=(o:Sky,i:number,k:number)=>o.lit&&rnd(i,k)<(o.late||o.asleep?.14:.55);
+const lampPost=(q:Palette,o:Sky,u:string,x:number,b:number,h=62)=>`<path d="M${x},${b}V${b-h}M${x},${b-h+2}H${x+9}" fill="none" stroke="${q.F(q.T('#3c444e'),.4)}" stroke-width="2.2"/>${o.street?`<circle cx="${x+9}" cy="${b-h+9}" r="18" fill="url(#${u}hg)"/>`:''}${P(`M${x+5},${b-h+3}h8l-1.5,9h-5Z`,o.street?'#fff0c0':q.F(q.T('#a8bccb'),.4))}`;
+const share=(o:Sky,i:number,k:number)=>o.town&&rnd(i,k)<(o.late?.14:.55);
 const windows=(q:Palette,o:Sky,k:number,x:number,y:number,nx:number,ny:number,dx:number,dy:number,w:number,h:number,seed:number,sh?:string)=>{let off='',on='',s='';for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const X=x+i*dx,Y=y+j*dy;if(share(o,j*nx+i,seed))on+=B(X,Y,w,h);else off+=B(X,Y,w,h);if(sh)s+=B(X-w*.45,Y,w*.36,h)+B(X+w*1.09,Y,w*.36,h);}
  return(s?P(s,q.F(q.T(sh!),k)):'')+P(off,q.F(q.T(o.up?'#8fb0c6':'#5f7690'),k))+(on?P(on,q.F('#ffdc8a',k*.6)):'');};
 // a town house with its tiled roof
@@ -34,8 +34,8 @@ function facade(q:Palette,o:Sky,x:number,w:number,top:number,b:number,wall:strin
  s+=P(`M${x-4},${top+1}L${x+7},${top-13}H${x+w-7}L${x+w+4},${top+1}Z`,F(T('#cf7352')))+P(sg?`M${x-4},${top+1}L${x+7},${top-13}h${f(w*.2)}l-6,14Z`:`M${x+w+4},${top+1}L${x+w-7},${top-13}h${f(-w*.2)}l6,14Z`,F(T('#a5503c')));
  if(o.sc>.3)s+=P(`M${x-5},${top+1.5}L${x+6.5},${top-14.5}H${x+w-6.5}L${x+w+5},${top+1.5}q${f(-w*.12)},4 ${f(-w*.25)},0t${f(-w*.25)},0t${f(-w*.25)},0t${f(-w*.2)},0Z`,F(q.snow));
  const n=Math.max(1,Math.round(w/30)),dx=w/n,ny=Math.max(1,Math.floor((b-top-32)/27));s+=windows(q,o,k,x+dx/2-5,top+12,n,ny,dx,27,10,14,seed,shut);
- s+=shop?P(B(x+7,b-24,w-26,20),o.downstairs?'#ffdc8a':F(T('#8fb0c6')))+P(`M${x+4},${b-29}h${w-20}l-3,8h${-(w-26)}Z`,F(T(shut)))+P(B(x+w-15,b-22,9,22),F(T('#5f4a3c'))):P(`M${f(x+w/2-6)},${b}v-17a6,6 0 0 1 12,0v17Z`,F(T(shut)));return s;}
-function towers(q:Palette,o:Sky,seed:number,y:number,amp:number,w:number,k:number,col:string,b:number){const r=RNG(seed);let d='',l='',x=X0-10;while(x<X1+10){const ww=w*(.7+r()*.7),t=y-r()*amp;d+=B(x,t,ww+.5,b-t);if(r()<.3)d+=B(x+ww*.4,t-9,2,9);if(o.lit)for(let j=t+7;j<b-10;j+=9)for(let i=x+4;i<x+ww-4;i+=8)if(r()<(o.late||o.asleep?.06:.24))l+=B(i,j,3,4);x+=ww+(r()<.3?4:0);}
+ s+=shop?P(B(x+7,b-24,w-26,20),o.shops?'#ffdc8a':F(T('#8fb0c6')))+P(`M${x+4},${b-29}h${w-20}l-3,8h${-(w-26)}Z`,F(T(shut)))+P(B(x+w-15,b-22,9,22),F(T('#5f4a3c'))):P(`M${f(x+w/2-6)},${b}v-17a6,6 0 0 1 12,0v17Z`,F(T(shut)));return s;}
+function towers(q:Palette,o:Sky,seed:number,y:number,amp:number,w:number,k:number,col:string,b:number){const r=RNG(seed),r2=RNG(seed+1);let d='',l='',x=X0-10;while(x<X1+10){const ww=w*(.7+r()*.7),t=y-r()*amp;d+=B(x,t,ww+.5,b-t);if(r()<.3)d+=B(x+ww*.4,t-9,2,9);if(o.town)for(let j=t+7;j<b-10;j+=9)for(let i=x+4;i<x+ww-4;i+=8)if(r2()<(o.late?.06:.24))l+=B(i,j,3,4);x+=ww+(r()<.3?4:0);}
  return P(d,q.F(col,k))+(l?P(l,q.F('#ffd98a',k*.5),'opacity=".85"'):'');}
 const shadow=(o:Sky,x:number,w:number,b:number)=>{if(!(o.open&&!o.fog))return'';const t=o.up?o.p:o.m,k=o.up?Math.min(1,o.alt*2.2)*.2:o.moonUp?.1*o.moonLit*Math.sin(Math.PI*o.m):0;if(k<.02)return'';const dx=(.5-t)*170;return P(`M${x-w/2},${b}L${x+w/2},${b}L${f(x+w/2+dx)},${b+16}L${f(x-w/2+dx)},${b+16}Z`,'#0e1026',`opacity="${k.toFixed(3)}"`);};
 const ground=(q:Palette,o:{sc:number},c:string,k:number)=>q.F(mix(q.T(c),q.snow,o.sc),k);
@@ -70,7 +70,7 @@ export const PLACES:Record<string,Place>={
   const c1=mix(T(L.far),q.m[1],.35);s+=lay(h1,mix(c1,q.snow2,o.sc*.8),mix(mix(c1,T(L.g2),.4),q.snow,o.sc*.8),.8);
   let cy='';for(const x of[96,112,214,300,312,322,392,628,640,706])cy+=cypress(x,h1(x)+5,15+r()*13,3.4);cy+=fill(80,724,58,(x,i)=>[0,11,24].slice(i%3).map((d,j)=>cypress(x+d,h1(x+d)+5,15+rnd(i,60+j)*13,3.4)).join(''));s+=P(cy,q.F(mix(q.fg,c1,.35),.75));
   // a far hamlet
-  s+=P(B(236,h1(236)-7,13,11)+B(252,h1(252)-10,10,14)+B(265,h1(265)-6,12,10),q.F(T('#f0e0c2'),.8))+P(`M234,${f(h1(236)-7)}l8.5,-5 8.5,5ZM250,${f(h1(252)-10)}l7,-5 7,5ZM263,${f(h1(265)-6)}l8,-5 8,5Z`,q.F(T(o.sc>.3?'#f6f9fd':'#cf7352'),.8))+(o.lit?P(B(241,h1(236)-4,2.5,3)+B(256,h1(252)-5,2.5,3)+B(270,h1(265)-3,2.5,3),'#ffdc8a'):'');
+  s+=P(B(236,h1(236)-7,13,11)+B(252,h1(252)-10,10,14)+B(265,h1(265)-6,12,10),q.F(T('#f0e0c2'),.8))+P(`M234,${f(h1(236)-7)}l8.5,-5 8.5,5ZM250,${f(h1(252)-10)}l7,-5 7,5ZM263,${f(h1(265)-6)}l8,-5 8,5Z`,q.F(T(o.sc>.3?'#f6f9fd':'#cf7352'),.8))+(o.town?P(B(241,h1(236)-4,2.5,3)+B(256,h1(252)-5,2.5,3)+B(270,h1(265)-3,2.5,3),'#ffdc8a'):'');
   s+=lay(h2,ground(q,o,L.g,.6),ground(q,o,L.g2,.6),0);
   // rows running to the horizon: lavender in summer, vines in autumn
   const vx=330,vy=172;let a='',b='';for(let i=-9;i<9;i++){const x0=vx+i*9,x1=vx+i*54;const e=`M${f(x0)},${vy+12}L${f(x0+3.6)},${vy+12}L${x1+24},${VH}L${x1},${VH}Z`;if(i%2)a+=e;else b+=e;}
@@ -97,7 +97,7 @@ export const PLACES:Record<string,Place>={
   // the path of light under the sun or the moon
   const li=o.showSun&&!o.pale?mix('#fff6d8',q.orb[1],.4):o.showMoon?'#eef0ff':null;if(li){let g='';for(let y=hz+3,i=0;y<VH;y+=3.4,i++){const z=(y-hz)/(VH-hz);for(let j=0;j<2;j++){const ww=(5+rnd(i,20+j)*18)*(.5+z);g+=B(sx+(rnd(i,30+j)-.5)*(12+z*76)-ww/2,y,ww,1+z*1.3);}}s+=P(g,li,`opacity="${o.showSun?.8:.25+.5*o.moonLit}"`);}
   // the lighthouse on its rock
-  s+=P('M246,158L256,149L282,147L298,153L306,159Z',q.F(T('#9a8f88'),.7))+P('M266,149L268.5,112H277.5L280,149Z',q.F(T('#fbf3e4'),.65))+P('M267.4,128L267.9,120H278.1L278.6,128ZM266.4,143L266.9,135.5H279.1L279.6,143Z',q.F(T('#d2604a'),.65))+P('M269,112v-7h8v7ZM267.5,105L273,99.5L278.5,105Z',q.F(T('#6a5a5a'),.65))+(o.lamp?`<circle cx="273" cy="108.5" r="22" fill="url(#${u}hg)"/><circle cx="273" cy="108.5" r="2.4" fill="#fff4cc"/>`:'');
+  s+=P('M246,158L256,149L282,147L298,153L306,159Z',q.F(T('#9a8f88'),.7))+P('M266,149L268.5,112H277.5L280,149Z',q.F(T('#fbf3e4'),.65))+P('M267.4,128L267.9,120H278.1L278.6,128ZM266.4,143L266.9,135.5H279.1L279.6,143Z',q.F(T('#d2604a'),.65))+P('M269,112v-7h8v7ZM267.5,105L273,99.5L278.5,105Z',q.F(T('#6a5a5a'),.65))+(o.street?`<circle cx="273" cy="108.5" r="22" fill="url(#${u}hg)"/><circle cx="273" cy="108.5" r="2.4" fill="#fff4cc"/>`:'');
   // the headland where the house stands
   s+=P(`M${HX-150},${VH}L${HX-128},222L${HX-112},214L${HX-92},207C${HX-50},198 ${HX+40},196 ${HX+110},198C${HX+190},200 ${HX+250},196 ${VW+20},190H${X1+20}V${VH}Z`,ground(q,o,mix2(q.L.g,'#c8b98c'),.35))+P(`M${HX-150},${VH}L${HX-128},222L${HX-112},214L${HX-92},207L${HX-84},216L${HX-96},224L${HX-88},232L${HX-100},${VH}Z`,q.F(T('#d9c9b0'),.35))+P(`M${HX-84},216L${HX-96},224L${HX-88},232L${HX-100},${VH}H${HX-60}L${HX-66},226Z`,q.F(T('#a3907e'),.35))+shadow(o,HX,112,GY);
   const pd=q.F(mix(q.fg,T('#3f7358'),.4),.45);
@@ -109,7 +109,7 @@ export const PLACES:Record<string,Place>={
  village(q,o,u,sx){const T=q.T;let s='';const h0=ridge(1.2,140,22),h1=ridge(3.6,158,14);
   s+=P(ridgeD(h0),q.F(mix(q.ml[0],q.snow,o.sc*.5),1))+P(ridgeD(x=>h0(x)+6),q.F(mix(q.m[0],q.snow2,o.sc*.5),1))+P(ridgeD(h1),q.F(mix(mix(T(q.L.far),q.m[1],.35),q.snow2,o.sc*.7),.8));
   // the perched roofs behind, then the bell tower and its wrought-iron campanile
-  let w='',ro='',li='';const r=RNG(9);for(let x=120+X0;x<X1-68;x+=20+r()*12){if(x>404&&x<590)continue;const h=16+r()*30+(x>300&&x<420?16:0),W=22+r()*10,y=176-h;w+=B(x,y,W,60);ro+=`M${f(x-2)},${f(y)}l${f(W/2+2)},-8 ${f(W/2+2)},8Z`;if(o.lit&&r()<.7)li+=B(x+W*.4,y+7,3.4,4.6);}
+  let w='',ro='',li='';const r=RNG(9);for(let x=120+X0;x<X1-68;x+=20+r()*12){if(x>404&&x<590)continue;const h=16+r()*30+(x>300&&x<420?16:0),W=22+r()*10,y=176-h;w+=B(x,y,W,60);ro+=`M${f(x-2)},${f(y)}l${f(W/2+2)},-8 ${f(W/2+2)},8Z`;if(o.town&&rnd(Math.round(x),5)<.7)li+=B(x+W*.4,y+7,3.4,4.6);}
   s+=P(w,q.F(mix(T('#ecd6ae'),q.m[1],.22),.7))+P(ro,q.F(mix(T(o.sc>.3?'#f2f6fb':'#c9704e'),q.m[1],.15),.7))+(li?P(li,'#ffdc8a'):'');
   const st=T('#ead9b8'),st2=T('#c3ad88'),ir=T('#4a4f58');s+=P(B(352,92,32,110),q.F(st,.55))+P(B(o.flip?352:374,92,10,110),q.F(st2,.55))+P(B(348,88,40,5),q.F(st2,.55))+P(`M361,120v-13a7,7 0 0 1 14,0v13Z`,q.F(ir,.5))+P('M364,116a4,5 0 0 1 8,0v2h-8Z',q.F(T('#d9a94a'),.4))+`<path d="M354,88C354,72 382,72 382,88M368,88V60M361,87C361,74 375,74 375,87M364,66H372" fill="none" stroke="${q.F(ir,.5)}" stroke-width="1.6"/>`+`<circle cx="368" cy="136" r="6" fill="${q.F(T('#fbf4e2'),.5)}"/><path d="M368,136V132M368,136l3,1.6" stroke="${ir}" stroke-width="1.1"/>`+(o.sc>.3?P('M347,88.5q20,-7 42,0v2h-42Z',q.F(q.snow,.5)):'');
   // the square
@@ -120,19 +120,19 @@ export const PLACES:Record<string,Place>={
   // a stone fountain
   s+=P('M306,222h54l-5,11h-44Z',q.F(T('#cbb893'),.3))+P(B(302,218,62,5),q.F(mix(T('#ead9b8'),q.snow,o.sc),.3))+P(B(329,196,8,23),q.F(T('#cbb893'),.3))+P('M325,196h16l-3,-6h-10Z',q.F(mix(T('#ead9b8'),q.snow,o.sc),.3));
   // dark frame: near walls and roofs
-  const dk=q.F(q.fg,.25);const near=(d:string,w:string,c:string)=>P(d,dk)+(o.lit?P(w,'#ffd98a','opacity=".9"'):'')+(o.sc>.3?P(c,q.F(mix(q.fg,q.snow,.75),.25)):'');s+=edge(near(`M-20,${VH}V92L52,76L128,96V104H120V${VH}Z`,B(24,128,13,18)+B(72,160,13,18),'M-20,90L52,74L128,94V98L52,80L-20,97Z'),near(`M${VW+20},${VH}V98L752,90L694,108V116H702V${VH}Z`,B(728,146,12,17),'M788,96L752,88L694,106V110L752,94L788,102Z'));return s;},
+  const dk=q.F(q.fg,.25);const near=(d:string,w:string,c:string)=>P(d,dk)+(o.town?P(w,'#ffd98a','opacity=".9"'):'')+(o.sc>.3?P(c,q.F(mix(q.fg,q.snow,.75),.25)):'');s+=edge(near(`M-20,${VH}V92L52,76L128,96V104H120V${VH}Z`,B(24,128,13,18)+B(72,160,13,18),'M-20,90L52,74L128,94V98L52,80L-20,97Z'),near(`M${VW+20},${VH}V98L752,90L694,108V116H702V${VH}Z`,B(728,146,12,17),'M788,96L752,88L694,106V110L752,94L788,102Z'));return s;},
 
  city(q,o,u){const T=q.T;let s=towers(q,o,12,128,64,34,1,mix(q.m[0],q.snow2,o.sc*.2),214)+towers(q,o,31,150,56,42,.8,mix(q.m[1],q.snow2,o.sc*.12),214);
   const blk=(x:number,w:number,t:number,wall:string,seed:number,nx:number,ny:number,k=.5)=>{let z=P(B(x,t,w,208-t),q.F(T(wall),k))+P(B(o.flip?x:x+w*.76,t,w*.24,208-t),q.F(mix(T(wall),T('#4a3a56'),.24),k));z+=P(B(x-3,t-4,w+6,5),q.F(mix(T(wall),T('#4a3a56'),.34),k));const dx=(w-10)/nx,dy=(208-t-34)/ny;z+=windows(q,o,k,x+5+dx/2-5,t+9,nx,ny,dx,dy,10,Math.min(13,dy*.6),seed);if(o.sc>.3)z+=P(`M${x-4},${t-3}q${w/2+4},-9 ${w+8},0v2h${-w-8}Z`,q.F(q.snow,k));return z;};
-  s+=fill(150,720,74,(x,i)=>blk(x,74,[92,66,104,80,58][i%5],['#a9b6c6','#e6c9a0','#b9786a','#ecdfc6','#c98468'][i%5],15+i,[3,4,3][i%3],[4,6,4,5,6][i%5])+P(B(x+10,186,54,22),o.downstairs?'#ffdc8a':q.F(T('#8fb0c6'),.5))+P(`M${x+8},180h58l-3,9h-52Z`,q.F(T(['#6f9a7c','#d9a552','#cf6a55','#5f93a6'][i%4]),.45)));
+  s+=fill(150,720,74,(x,i)=>blk(x,74,[92,66,104,80,58][i%5],['#a9b6c6','#e6c9a0','#b9786a','#ecdfc6','#c98468'][i%5],15+i,[3,4,3][i%3],[4,6,4,5,6][i%5])+P(B(x+10,186,54,22),o.shops?'#ffdc8a':q.F(T('#8fb0c6'),.5))+P(`M${x+8},180h58l-3,9h-52Z`,q.F(T(['#6f9a7c','#d9a552','#cf6a55','#5f93a6'][i%4]),.45)));
   s+=blk(150,78,74,'#c98468',3,3,6)+blk(228,72,98,'#ecdfc6',5,3,4)+blk(300,76,62,'#a9b6c6',7,4,6)+blk(588,62,84,'#e6c9a0',9,2,5)+blk(650,70,58,'#b9786a',11,3,6);
   // mansard roof on the stone building, awnings on the shops
-  s+=P('M226,95L234,78H294L302,95Z',q.F(T(o.sc>.3?'#e6edf5':'#7f8fa2'),.5));for(const[x,w,c]of [[158,62,'#cf6a55'],[236,56,'#5f93a6'],[308,60,'#d9a552'],[656,58,'#6f9a7c']] as [number,number,string][])s+=P(B(x+2,186,w-4,22),o.downstairs?'#ffdc8a':q.F(T('#8fb0c6'),.5))+P(`M${x},180h${w}l-3,9h${-(w-6)}Z`,q.F(T(c),.45));
+  s+=P('M226,95L234,78H294L302,95Z',q.F(T(o.sc>.3?'#e6edf5':'#7f8fa2'),.5));for(const[x,w,c]of [[158,62,'#cf6a55'],[236,56,'#5f93a6'],[308,60,'#d9a552'],[656,58,'#6f9a7c']] as [number,number,string][])s+=P(B(x+2,186,w-4,22),o.shops?'#ffdc8a':q.F(T('#8fb0c6'),.5))+P(`M${x},180h${w}l-3,9h${-(w-6)}Z`,q.F(T(c),.45));
   s+=P(strip(206,14),q.F(mix(T('#cfc7bb'),q.snow,o.sc*.9),.35))+P(strip(219,21),q.F(mix(T('#6f7484'),q.snow2,o.sc*.7),.3));let l='';for(let x=4+Math.ceil(X0/46)*46;x<X1;x+=46)l+=B(x,229,24,1.8);s+=P(l,q.F(T('#f2ead8'),.3),'opacity=".75"');
   // the little garden kept between the buildings
   s+=P(`M${HX-104},212C${HX-70},198 ${HX+60},198 ${HX+84},212Z`,ground(q,o,mix2(q.L.g,q.L.g2),.4))+shadow(o,HX,112,GY);if(!o.lean)s+=tree(q,o,404,209,30);s+=house(q,o,u,'street');
   s+=P(blob([[HX+66,207,8],[HX+76,208,7],[HX-68,207,7]]),q.F(mix(T('#6f9c66'),q.snow,o.sc*.7),.4))+lampPost(q,o,u,382,216,74)+lampPost(q,o,u,630,216,74);
-  const dk=q.F(q.fg,.25);let wl='',wr='';if(o.lit){for(let i=0;i<30;i++)if(rnd(i,91)<(o.late||o.asleep?.12:.4))wl+=B(-8+(i%6)*21,96+Math.floor(i/6)*25+(i%6>4?30:0),7,10);for(let i=0;i<10;i++)if(rnd(i,92)<.4)wr+=B(728+(i%2)*20,112+Math.floor(i/2)*22,7,10);}
+  const dk=q.F(q.fg,.25);let wl='',wr='';if(o.town){for(let i=0;i<30;i++)if(rnd(i,91)<(o.late?.12:.4))wl+=B(-8+(i%6)*21,96+Math.floor(i/6)*25+(i%6>4?30:0),7,10);for(let i=0;i<10;i++)if(rnd(i,92)<.4)wr+=B(728+(i%2)*20,112+Math.floor(i/2)*22,7,10);}
   s+=edge(block(q,o,dk,`M-20,${VH}V60H34V84H92V118H124V${VH}Z`,wl,'M-20,57H36V61H-20ZM34,81H94V85H34ZM92,115H126V119H92Z'),block(q,o,dk,`M${VW+20},${VH}V52H744V96H718V${VH}Z`,wr,'M742,49H788V53H742ZM716,93H744V97H716Z'));return s;},
 
  apartment(q,o,u){const T=q.T,H=q.H,k=.42,F=(c:string)=>q.F(c,k),g=`url(#${u}hg)`;let s=towers(q,o,52,124,56,36,1,mix(q.m[0],q.snow2,o.sc*.2),214)+towers(q,o,71,150,44,46,.8,mix(q.m[1],q.snow2,o.sc*.12),214);
@@ -142,17 +142,17 @@ export const PLACES:Record<string,Place>={
   s+=P(strip(206,14),q.F(mix(T('#cfc7bb'),q.snow,o.sc*.9),.35))+P(strip(219,21),q.F(mix(T('#6f7484'),q.snow2,o.sc*.7),.3));let l='';for(let x=4+Math.ceil(X0/46)*46;x<X1;x+=46)l+=B(x,229,24,1.8);s+=P(l,q.F(T('#f2ead8'),.3),'opacity=".75"');
   // the building of Hestia: her roof, her dormer, her shutters, on four floors
   const x=412,w=176,t=88,m=o.flip?` transform="translate(${2*HX} 0) scale(-1 1)"`:'';
-  s+=shadow(o,HX,w,GY)+(o.downstairs?`<ellipse cx="${HX}" cy="210" rx="110" ry="10" fill="${g}"/>`:'');
+  s+=shadow(o,HX,w,GY)+(o.shops?`<ellipse cx="${HX}" cy="210" rx="110" ry="10" fill="${g}"/>`:'');
   s+=P(B(548,38,16,30),F(H.chim))+P(B(545,34,22,5),F(H.roof2))+P(B(x,t,w,208-t),F(H.wall))+P(`M${x+w-44},${t}h44V208h-30Z`,F(H.wall2),m.trim())+P(B(x,t,w,6),'#1a0c18','fill-opacity=".16"')+P(`M${x-14},${t+2}L${x+14},48H${x+w-14}L${x+w+14},${t+2}Z`,F(H.roof))+P(`M${x+w-48},48h34L${x+w+14},${t+2}h-76Z`,F(H.roof2),m.trim())+`<path fill="none" stroke="#1a0c18" stroke-opacity=".16" stroke-width="1.4" d="M${x+7},58H${x+w-7}M${x},68H${x+w}M${x-7},79H${x+w+7}"/>`;
   if(o.sc>.3)s+=P(`M${x-15},${t+3}L${x+13},46.5H${x+w-13}L${x+w+15},${t+3}q-11,5 -22,0t-22,0t-22,0t-22,0t-22,0t-22,0t-22,0t-22,0t-30,0Z`,F(q.snow))+P('M544,34q12,-6 24,0v2h-24Z',F(q.snow));
-  for(const dx of[462,522]){const on=o.lit&&dx===462;s+=P(`M${dx-11},82V65L${dx},56L${dx+11},65V82Z`,F(H.wall))+P(`M${dx-16},67L${dx},53L${dx+16},67L${dx+13},70L${dx},59L${dx-13},70Z`,F(o.sc>.3?q.snow:H.roof2))+(on?`<circle cx="${dx}" cy="72" r="15" fill="${g}"/>`:'')+P(B(dx-5,66,10,12),on?'#ffdf8c':F(H.pane));}
+  for(const dx of[462,522]){const on=o.town&&dx===462;s+=P(`M${dx-11},82V65L${dx},56L${dx+11},65V82Z`,F(H.wall))+P(`M${dx-16},67L${dx},53L${dx+16},67L${dx+13},70L${dx},59L${dx-13},70Z`,F(o.sc>.3?q.snow:H.roof2))+(on?`<circle cx="${dx}" cy="72" r="15" fill="${g}"/>`:'')+P(B(dx-5,66,10,12),on?'#ffdf8c':F(H.pane));}
   for(let j=0;j<3;j++)for(let i=0;i<4;i++){const X=x+14+i*41,Y=100+j*31;if(j===2&&(i===1||i===2))continue;const mine=j===1&&(i===1||i===2),on=mine?o.downstairs:share(o,j*4+i,71);
    s+=P(B(X-5,Y,5,19)+B(X+21,Y,5,19),F(H.shut))+P(B(X,Y,21,19),F(H.frame))+(on&&mine?`<circle cx="${X+10.5}" cy="${Y+10}" r="22" fill="${g}"/>`:'')+P(B(X+2,Y+2,17,15),on?'#ffdf8c':F(H.pane))+`<path d="M${X+10.5},${Y+2}V${Y+17}M${X+2},${Y+9.5}H${X+19}" stroke="${on?'#c98a48':F(H.frame)}" stroke-width="1.2"/>`+(o.sc>.3&&!mine?P(B(X-1,Y+18,23,2),F(q.snow)):'');}
   // our balcony, with its plants
   {const X=x+50,Y=150;s+=P(B(X-4,Y,78,3),F(mix(H.step,q.snow,o.sc)));let b='';for(let i=0;i<=12;i++)b+=B(X-3+i*6.2,Y-10,1.1,10);s+=P(b+B(X-4,Y-11,78,1.6),F(H.shut))+P(blob([[X+2,Y-13,5],[X+10,Y-14,4],[X+60,Y-14,4.6],[X+68,Y-13,5],[X+35,Y-13,4]]),F(mix(T('#6f9c66'),q.snow,o.sc*.6)));if(o.season!=='winter'&&o.sc<.3)s+=P(blob([[X+1,Y-16,1.7],[X+9,Y-17,1.7],[X+35,Y-16,1.7],[X+61,Y-17,1.7],[X+69,Y-15,1.7]]),T('#ee7f86'));}
-  s+=P(`M${HX-10},208v-25a10,10 0 0 1 20,0v25Z`,F(H.door))+P(B(HX-15,206,30,3),F(H.step))+`<circle cx="${HX+6}" cy="193" r="1.3" fill="${H.edge}"/>`+(o.lamp?`<circle cx="${HX+18}" cy="180" r="11" fill="${g}"/><circle cx="${HX+18}" cy="180" r="2.2" fill="#fff2c8"/>`:'');
+  s+=P(`M${HX-10},208v-25a10,10 0 0 1 20,0v25Z`,F(H.door))+P(B(HX-15,206,30,3),F(H.step))+`<circle cx="${HX+6}" cy="193" r="1.3" fill="${H.edge}"/>`+(o.street?`<circle cx="${HX+18}" cy="180" r="11" fill="${g}"/><circle cx="${HX+18}" cy="180" r="2.2" fill="#fff2c8"/>`:'');
   if(!o.lean)s+=tree(q,o,384,210,36);s+=lampPost(q,o,u,604,216,70);
-  const dk=q.F(q.fg,.25);let wl='',wr='';if(o.lit)for(let i=0;i<36;i++)if(rnd(i,93)<(o.late||o.asleep?.1:.4)){const a=i%7,y=(a>2&&a<5?124:92)+Math.floor(i/7)*24;if(a<5)wl+=B(-6+a*26,y,8,11);else wr+=B(740+(a-5)*18,y,8,11);}
+  const dk=q.F(q.fg,.25);let wl='',wr='';if(o.town)for(let i=0;i<36;i++)if(rnd(i,93)<(o.late?.1:.4)){const a=i%7,y=(a>2&&a<5?124:92)+Math.floor(i/7)*24;if(a<5)wl+=B(-6+a*26,y,8,11);else wr+=B(740+(a-5)*18,y,8,11);}
   s+=edge(block(q,o,dk,`M-20,${VH}V74H60V112H132V${VH}Z`,wl,'M-20,71H62V75H-20ZM60,109H134V113H60Z'),block(q,o,dk,`M${VW+20},${VH}V72H730V${VH}Z`,wr,'M728,69H788V73H728Z'));return s;}
 };
 const mix2=(a:string,b:string)=>mix(a,b,.45);
