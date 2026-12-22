@@ -127,7 +127,7 @@ export function renderTile(v: WeatherView, sky: TemplateResult, s: TileState): T
   const top = style === 'window'
     ? html`<div class="t-split"><div class="t-left">${meta}${now}</div>${scene}</div>${bar}`
     : html`${scene}<div class="t-over">${meta}${now}</div>${bar}`;
-  return html`<div class=${`nw-tilecard t-${style}${s.open ? ' open' : ''}${told ? ' told' : ''}${v.now.darkSky ? ' dark-sky' : ''}${v.now.phase === 'night' || v.now.phase === 'twilight' ? ' night-sky' : ''}${ticker.length ? '' : ' quiet'}`}
+  return html`<div class=${`nw-tilecard t-${style}${s.open ? ' open' : ''}${told ? ' told' : ''}${ticker.length ? '' : ' quiet'}`}
       role="button" tabindex="0" aria-expanded=${foldable ? s.open : nothing}
       aria-label=${`${v.location ? t('Météo à {place}', { place: v.location }) : t('Météo')}${presses.length ? ` : ${presses.map(([name, target]) => name === 'tap' ? t('appui pour {goal}', { goal: goal(target, s.open) }) : t('appui long pour {goal}', { goal: goal(target, s.open) })).join(', ')}` : ''}`}>
     <i class="press-ring" aria-hidden="true"></i>
@@ -145,24 +145,20 @@ export const tileStyles = css`
   .nw-tilecard { position:relative; isolation:isolate; overflow:hidden; cursor:pointer; user-select:none; -webkit-user-select:none; -webkit-tap-highlight-color:transparent;
     color:var(--nw-fg); border-radius:inherit; transition:box-shadow .2s; }
   .nw-tilecard:focus-visible { outline:2px solid var(--nw-accent); outline-offset:-2px; }
-  /* The banner's sky (hero.ts) keeps its drawing size and shrinks as one block: clouds, sun and rain stay in proportion. */
-  .sky { position:absolute; top:0; right:0; z-index:-2; width:calc(100% / var(--k)); height:calc(100% / var(--k)); transform:scale(var(--k)); transform-origin:top right; pointer-events:none; }
-  .veil { position:absolute; inset:0; z-index:-1; pointer-events:none; }
   /* The scene (the sky alone, or set in a place) sits in a box of its own; the sky element fills it. */
   .t-scene { position:relative; overflow:hidden; pointer-events:none; }
   .t-scene > * { position:absolute; inset:0; display:block; }
   .meta { display:flex; flex-direction:column; align-items:flex-start; gap:6px; min-width:0; }
   .place { font-size:var(--nw-fs-title); font-weight:700; letter-spacing:-.02em; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  /* Over the scene: the place and « En ce moment » in white with a fine dark halo, readable on a bright sky as on a night one. */
   .t-over { position:absolute; left:16px; right:16px; top:14px; z-index:1; display:flex; justify-content:space-between; align-items:flex-start; gap:12px; pointer-events:none; }
   .t-over > * { pointer-events:auto; }
-  /* Written on the sky, the place and the weather now follow how dark it is (as the banner, charter): white with a dark halo on a dark sky (storm, night, dusk),
-     dark ink with a light halo on a light one. The plain sky follows the theme; a place's sky is painted whatever the theme. */
-  .t-over .place, .t-over .nw-now { color:var(--nw-fg); text-shadow:0 0 8px color-mix(in srgb, var(--nw-bg) 70%, transparent); }
-  .nw-tilecard:has(hestia-weather-scene) .t-over :is(.place, .nw-now) { color:#16222f; text-shadow:0 0 8px rgb(255 255 255 / .6); }
-  .nw-tilecard:is(.dark-sky, .night-sky) .t-over :is(.place, .nw-now) {
-    color:#fff; text-shadow:0 1px 2px rgb(10 20 35 / .55), 0 0 10px rgb(10 20 35 / .35); }
-  .nw-tilecard:is(.dark-sky, .night-sky) .t-over .nw-now ha-icon { filter:drop-shadow(0 1px 1.5px rgb(10 20 35 / .55)); }
+  /* The place and the weather now, in white: the painted sky goes from a pale fog to a dark storm, with trees and roofs in front. Two night-blue shades
+     come down from the corners behind them, with no edge, and leave the middle of the sky alone. */
+  .t-scene::after { content:''; position:absolute; inset:0; background:
+    radial-gradient(ellipse 54% 100% at 100% 0, rgb(12 17 32 / 0.660) 0%, rgb(12 17 32 / 0.635) 12.5%, rgb(12 17 32 / 0.563) 25%, rgb(12 17 32 / 0.456) 37.5%, rgb(12 17 32 / 0.330) 50%, rgb(12 17 32 / 0.204) 62.5%, rgb(12 17 32 / 0.097) 75%, rgb(12 17 32 / 0.025) 87.5%, rgb(12 17 32 / 0.000) 100%),
+    radial-gradient(ellipse 48% 52% at 0 0, rgb(12 17 32 / 0.580) 0%, rgb(12 17 32 / 0.558) 12.5%, rgb(12 17 32 / 0.495) 25%, rgb(12 17 32 / 0.401) 37.5%, rgb(12 17 32 / 0.290) 50%, rgb(12 17 32 / 0.179) 62.5%, rgb(12 17 32 / 0.085) 75%, rgb(12 17 32 / 0.022) 87.5%, rgb(12 17 32 / 0.000) 100%); }
+  .nw-tilecard .t-over :is(.place, .nw-now) { color:#fff; text-shadow:0 1px 2px rgb(8 12 24 / .55), 0 0 6px rgb(8 12 24 / .5), 0 0 14px rgb(8 12 24 / .4); }
+  .nw-tilecard .t-over .nw-now ha-icon { filter:drop-shadow(0 1px 1.5px rgb(8 12 24 / .55)); }
   .t-over .nw-now { align-items:flex-end; text-align:right; }
   /* The coming event and the chevron, on one line; with nothing coming, the start of the bulletin, quietly. */
   .t-line { display:flex; align-items:center; gap:12px; padding:12px 14px 12px 16px; min-width:0; }
@@ -172,16 +168,19 @@ export const tileStyles = css`
   .open .t-chev { transform:rotate(180deg); }
   .nw-tilecard:hover .t-chev { background:color-mix(in srgb, var(--nw-fg) 8%, transparent); }
   /* A · the postcard: the scene above, it tightens a little as the tile opens. */
-  .t-postcard .t-scene { height:var(--nw-tile-scene, 200px); transition:height var(--nw-expand) var(--nw-ease); }
+  .t-postcard .t-scene { --nw-house-x:52%; height:var(--nw-tile-scene, 200px); transition:height var(--nw-expand) var(--nw-ease); }
   .t-postcard.open .t-scene { height:calc(var(--nw-tile-scene, 200px) - 44px); }
   /* B · the window: the weather now on the card's background, large; the scene in a rounded window on the right. */
   .t-split { display:grid; grid-template-columns:minmax(150px, .9fr) minmax(0, 1.1fr); min-height:176px; }
   .t-left { display:flex; flex-direction:column; gap:6px; padding:16px 6px 8px 18px; min-width:0; }
   .t-left .nw-now { align-items:flex-start; text-align:left; }
   .t-left .nw-now .temp { font-size:var(--nw-fs-temp); }
-  .t-window .t-scene { margin:10px 10px 0 0; border-radius:16px; --nw-house-x:50%; --nw-house-size:.8; }
+  .t-window .t-scene { margin:10px 10px 0 0; border-radius:16px; --nw-house-x:50%; --nw-orb-from:15%; --nw-orb-to:85%; }
+  .t-window .t-scene::after { content:none; }
+  /* The weather now is on the card here, not on the sky: a storm does not turn it white. */
+  .nw-tilecard .t-left .nw-now { color:var(--nw-fg); text-shadow:none; }
   /* C · immersive: the scene over the whole tile; the event in a pill on its ground, which stays put as the tile opens. */
-  .t-immersive .t-scene { height:var(--nw-tile-scene, 236px); --nw-house-x:72%; --nw-house-size:.9; }
+  .t-immersive .t-scene { height:var(--nw-tile-scene, 236px); --nw-house-x:62%; }
   .t-pill { position:absolute; left:12px; top:calc(var(--nw-tile-scene, 236px) - 60px); z-index:1; width:min(66%, 360px); box-sizing:border-box;
     display:flex; align-items:center; gap:10px; padding:7px 7px 7px 10px; border-radius:16px;
     background:color-mix(in srgb, var(--nw-bg) 84%, transparent); box-shadow:0 0 0 1px var(--nw-line), 0 6px 18px -10px rgb(0 0 0 / .5); }

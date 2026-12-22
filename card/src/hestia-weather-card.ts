@@ -22,7 +22,6 @@ import { recordSources, recordsStyles, renderRecords, RECORDS_VERSION, type Reco
 import { traitStyles } from './ui/trait';
 import { marqueeStyles } from './ui/marquee';
 import { watchOffscreen } from './ui/offscreen';
-import './ui/weather-sky';
 import './ui/weather-scene';
 import './editor/hestia-weather-card-editor';
 import { VIEW_VERSION, type WeatherView } from './view';
@@ -142,8 +141,13 @@ export class HestiaWeatherCard extends LitElement {
   /** The sun and the moon for the place of Home Assistant, now; undefined while its latitude is unknown. */
   private astroNow(): AstroView | undefined {
     const c = (this.hass as unknown as { config?: { latitude?: number; longitude?: number } } | undefined)?.config;
-    return typeof c?.latitude === 'number' && typeof c?.longitude === 'number' ? astro(new Date(), c.latitude, c.longitude) : undefined;
+    if (typeof c?.latitude !== 'number' || typeof c?.longitude !== 'number') return undefined;
+    // Asked at every state change of Home Assistant: worked out once a minute.
+    const now = new Date(), key = `${Math.floor(+now / 60000)}|${c.latitude}|${c.longitude}`;
+    if (this.astroKept?.key !== key) this.astroKept = { key, value: astro(now, c.latitude, c.longitude) };
+    return this.astroKept.value;
   }
+  private astroKept?: { key: string; value: AstroView };
 
   /** A tile that no press folds stays as its format starts, whatever was remembered. */
   private get unfolded(): boolean {
@@ -169,10 +173,9 @@ export class HestiaWeatherCard extends LitElement {
   }
 
   public connectedCallback(): void { super.connectedCallback();
-    // A place follows the hour: it is redrawn every 3 minutes (the sun and the moon move, the windows light up).
     window.clearInterval(this.decorTimer);
-    // The sun and the moon move too: the full card and the « Soleil et lune » card follow them.
-    this.decorTimer = window.setInterval(() => { if (this.place || ['full', 'sun'].includes(this.config?.format ?? 'full')) this.requestUpdate('decorTick'); }, 180000);
+    // The sky follows the hour: it is redrawn every 3 minutes (the sun and the moon move, the windows light up). The « Soleil et lune » card too.
+    this.decorTimer = window.setInterval(() => { if (this.skyShown || this.config?.format === 'sun') this.requestUpdate('decorTick'); }, 180000);
     this.picker = this.inPicker(); this.subscribe(); this.unwatch = watchOffscreen(this); }
   /** Stops watching whether the card is in view (its animations pause out of view). */
   private unwatch?: () => void;
@@ -188,7 +191,7 @@ export class HestiaWeatherCard extends LitElement {
   public disconnectedCallback(): void { super.disconnectedCallback(); window.clearInterval(this.decorTimer); this.unwatch?.(); this.cancelPress(); this.unsubscribe(); this.stopRecords(); }
   /** The language this card was last drawn in: Home Assistant's changes, the card redraws in it. */
   private language?: string;
-  /** What the place needs from Home Assistant: the hour, the sun's times (sun.sun), the moon (computed), the stove and the lights. */
+  /** What the sky needs from Home Assistant: the hour, the sun's times (sun.sun), the moon (computed), the stove and the lights. */
   private decorState() {
     const now = new Date(), sky = this.astroNow();
     const sun = this.hass?.states['sun.sun']?.attributes as Record<string, string> | undefined;
@@ -208,15 +211,15 @@ export class HestiaWeatherCard extends LitElement {
     const lights = !lamp ? 'auto' : lamp.state === 'on' ? 'on' : 'off';
     return { hour: Math.round(hourOf(now)! * 20) / 20, sunrise, sunset, moon: Math.round(moon * 100) / 100, moonrise: Math.round(moonrise * 20) / 20, moonset: Math.round(moonset * 20) / 20, smoke, lights };
   }
-  /** The place chosen for the sky (« sky »: none). */
-  private get place(): Exclude<WeatherCardConfig['decor'], 'sky'> | undefined { const d = this.config?.decor; return d && d !== 'sky' ? d : undefined; }
-  /** What the place shows, worked out once per update (shouldUpdate) and drawn by render. */
+  /** The full card, the tiles and the « météo complète » window show the sky; the other formats do not. */
+  private get skyShown(): boolean { return this.tile || this.dialogOpen || (this.config?.format ?? 'full') === 'full'; }
+  /** What the sky shows, worked out once per update (shouldUpdate) and drawn by render. */
   private decor?: ReturnType<HestiaWeatherCard['decorState']>;
-  /** The place redraws when what it shows changes (every 3 minutes for the hour, at once for the stove and the lights). */
+  /** The sky redraws when what it shows changes (every 3 minutes for the hour, at once for the stove and the lights). */
   private decorKey = '';
   private decorTimer?: number;
   protected shouldUpdate(changed: PropertyValues): boolean {
-    this.decor = this.place ? this.decorState() : undefined;
+    this.decor = this.skyShown ? this.decorState() : undefined;
     if (this.decor) {
       const key = JSON.stringify(this.decor);
       if (key !== this.decorKey) { this.decorKey = key; changed.set('decorTick', undefined); }
@@ -333,14 +336,14 @@ export class HestiaWeatherCard extends LitElement {
     // Gusts for the sky: the station's last measure, else the forecast for this hour.
     const measured = view.wind?.gust.at(-1)?.[1];
     const gust = measured ?? view.hours[0]?.gust ?? 0;
-    const decor = this.decor, quality = config.weather_animation_quality ?? (this.tile && LIGHT_SKY.matches ? 'low' : 'standard');
-    const sky = decor ? html`<hestia-weather-scene .place=${config.decor} .skyOnly=${config.decor_sky_only === true} .condition=${view.now.condition} .detail=${view.now.detail ?? ''} .season=${view.season.info.season}
+    const decor = this.decor ?? this.decorState(), quality = config.weather_animation_quality ?? (this.tile && LIGHT_SKY.matches ? 'low' : 'standard');
+    // Without a place chosen, or with it hidden: the same sky, alone.
+    const place = config.decor && config.decor !== 'sky' ? config.decor : undefined;
+    const sky = html`<hestia-weather-scene .place=${place ?? 'countryside'} .skyOnly=${!place || config.decor_sky_only === true} .condition=${view.now.condition} .detail=${view.now.detail ?? ''} .season=${view.season.info.season}
       .wind=${view.now.wind ?? 0} .gust=${gust} .animated=${config.weather_animations !== false}
       .quality=${quality}
       .hour=${decor.hour} .sunrise=${decor.sunrise} .sunset=${decor.sunset} .moonPhase=${decor.moon} .moonrise=${decor.moonrise} .moonset=${decor.moonset}
-      .smoke=${decor.smoke} .lights=${decor.lights}></hestia-weather-scene>`
-      : html`<hestia-weather-sky .condition=${view.now.condition} .phase=${view.now.phase} .animated=${config.weather_animations !== false}
-      .quality=${quality} .wind=${view.now.wind ?? 0} .gust=${gust} .detail=${view.now.detail ?? ''} .season=${view.season.info.season}></hestia-weather-sky>`;
+      .smoke=${decor.smoke} .lights=${decor.lights}></hestia-weather-scene>`;
     const full = () => renderFull(view, { sky, uid: this.uid, entity: view.weatherEntity, station: view.station,
       sections: sections(config), tab: this.tab, onTab: this.setTab, clock: config.clock, nowFrame: config.now_frame,
       folded: this.folded, onFold: id => { this.folded = { ...this.folded, [id]: !this.folded[id] }; },

@@ -498,19 +498,21 @@ function seasonsGrid() {
   const SEASONS = [['spring', 'Printemps', 'mdi:flower'], ['summer', 'Été', 'mdi:white-balance-sunny'], ['autumn', 'Automne', 'mdi:leaf'], ['winter', 'Hiver', 'mdi:snowflake']];
   const WINDS = [['Brise', 30, 50], ['Vent fort', 45, 80]];
   const items = WINDS.flatMap(([w, wind, gust]) => SEASONS.map(([season, name, icon]) => ({ season, name, icon, w, wind, gust })));
-  $('seasons').innerHTML = items.map(x => `<div class="sky-item"><div class="show"><hestia-weather-sky></hestia-weather-sky></div>
+  $('seasons').innerHTML = items.map(x => `<div class="sky-item"><div class="show"><hestia-weather-scene sky-only></hestia-weather-scene></div>
     <div class="info"><b><ha-icon icon="${x.icon}" style="--mdc-icon-size:18px"></ha-icon>${x.name} · ${x.w.toLowerCase()}</b>vent ${x.wind} km/h, rafales ${x.gust} km/h</div></div>`).join('');
-  $('seasons').querySelectorAll('hestia-weather-sky').forEach((sky, i) => { const x = items[i];
-    Object.assign(sky, { condition: 'partlycloudy', detail: '', phase: 'day', animated: true, quality: 'standard', wind: x.wind, gust: x.gust, season: x.season }); });
+  $('seasons').querySelectorAll('hestia-weather-scene').forEach((sky, i) => { const x = items[i];
+    Object.assign(sky, { condition: 'partlycloudy', detail: '', hour: 13, animated: true, quality: 'standard', wind: x.wind, gust: x.gust, season: x.season }); });
 }
+/** L'heure du ciel pour chaque moment de la journée (soleil de 7 h à 19 h). */
+const HOURS = { day: 13, twilight: 18.8, night: 23 };
 /** Toutes les scènes, côte à côte, avec les libellés Météo-France qui y mènent. */
 function gallery() {
   const { wind, gust } = windOf(), phase = $('phase').value;
-  $('gallery').innerHTML = MF.map(([c, d, labels]) => `<div class="sky-item"><div class="show"><hestia-weather-sky></hestia-weather-sky></div>
+  $('gallery').innerHTML = MF.map(([c, d, labels]) => `<div class="sky-item"><div class="show"><hestia-weather-scene sky-only></hestia-weather-scene></div>
     <div class="info"><b><ha-icon icon="${ICONS[c]}" style="--mdc-icon-size:18px"></ha-icon>${labels[0]}${d ? ' <span class="sky-new">nouveau</span>' : ''}</b>
     ${labels.slice(1).length ? `Aussi : ${labels.slice(1).join(' · ')}<br>` : ''}<code>${c}${d ? ` · ${d}` : ''}</code></div></div>`).join('');
-  $('gallery').querySelectorAll('hestia-weather-sky').forEach((sky, i) => { const [c, d] = MF[i];
-    Object.assign(sky, { condition: c, detail: d, phase: c === 'clear-night' ? 'night' : c === 'sunny' && phase === 'night' ? 'day' : phase, animated: true, quality: 'standard', wind, gust, season: '' }); });
+  $('gallery').querySelectorAll('hestia-weather-scene').forEach((sky, i) => { const [c, d] = MF[i];
+    Object.assign(sky, { condition: c, detail: d, hour: HOURS[c === 'clear-night' ? 'night' : c === 'sunny' && phase === 'night' ? 'day' : phase], animated: true, quality: 'standard', wind, gust, season: '' }); });
 }
 const nf = (v, d = 1) => new Intl.NumberFormat('fr-FR', { maximumFractionDigits: d }).format(v);
 // La tuile se souvient d'être dépliée, sur cet appareil (comme le fera la carte).
@@ -724,7 +726,7 @@ function heroHTML(w, f) {
   const { alerts, points } = story(scenario), [label, icon] = [scenario.label, ICONS[w.condition] ?? 'mdi:weather-cloudy'], m = moments(f.hourly);
   const date = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date());
   const dark = DARK_SKIES.includes(w.condition);
-  return `<section class="fm-hero${dark ? ' dark-sky' : ''}"><div class="sky"><hestia-weather-sky></hestia-weather-sky></div><div class="veil"></div>
+  return `<section class="fm-hero${dark ? ' dark-sky' : ''}"><div class="sky"><hestia-weather-scene sky-only></hestia-weather-scene></div><div class="veil"></div>
     <header class="fm-head"><h2>Synthèse</h2>${info(...INFO.synthese)}<span>Gardanne · ${date[0].toUpperCase() + date.slice(1)}</span></header>
     <div class="hero-main"><span class="nw-label">Bulletin du jour</span><p class="headline">${headline(m)}</p>${alerts.map(a => bubble(a, true)).join('')}${points.length ? bubble(points[0]) : ''}</div>
     <div class="nw-now"><span class="nw-label">En ce moment</span><span class="cond"><ha-icon icon="${icon}"></ha-icon>${label}</span>
@@ -746,7 +748,7 @@ function proposedFull(container) {
     headEl.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); set(section.classList.contains('folded')); } });
   }
   bindInfos(box);
-  Object.assign(box.querySelector('hestia-weather-sky'), { condition: w.condition, phase: scenario.phase, animated: true, quality: 'standard', wind: w.wind, gust: w.gust, detail: scenario.detail, season: scenario.season });
+  Object.assign(box.querySelector('hestia-weather-scene'), { condition: w.condition, hour: HOURS[scenario.phase], animated: true, quality: 'standard', wind: w.wind, gust: w.gust, detail: scenario.detail, season: scenario.season });
 }
 
 let scenario, ticker;
@@ -755,7 +757,7 @@ function render() {
   const points = state.open ? info : ticker;
   const dark = DARK_SKIES.includes(w.condition);
   $('slot').innerHTML = `<div class="card${state.open ? ' open' : ''}${dark ? ' dark-sky' : ''}" tabindex="0" role="button" aria-expanded="${state.open}" aria-label="Météo à Gardanne : appui pour ${state.open ? 'replier' : 'déplier'}, appui long pour la carte complète">
-    <div class="sky"><hestia-weather-sky></hestia-weather-sky></div><div class="veil"></div><i class="press-ring"></i>
+    <div class="sky"><hestia-weather-scene sky-only></hestia-weather-scene></div><div class="veil"></div><i class="press-ring"></i>
     <div class="top">
       <div class="meta"><span class="place">Gardanne</span>${alerts.map((a, i) => i ? `<div class="reveal"><div>${bubble(a, true)}</div></div>` : bubble(a, true)).join('')}</div>
       <div class="brief" id="brief">${points.length ? bubble(points[state.index % points.length]) : ''}</div>
@@ -768,8 +770,8 @@ function render() {
       ${forecastBlock(f)}
       <div class="foot"><span>Météo-France · station locale</span><span>Appui long : carte complète</span></div>
     </div></div></div></div>`;
-  const sky = $('slot').querySelector('hestia-weather-sky');
-  Object.assign(sky, { condition: w.condition, phase: s.phase, animated: true, quality: 'standard', wind: w.wind, gust: w.gust, detail: scenario.detail, season: scenario.season });
+  const sky = $('slot').querySelector('hestia-weather-scene');
+  Object.assign(sky, { condition: w.condition, hour: HOURS[s.phase], animated: true, quality: 'standard', wind: w.wind, gust: w.gust, detail: scenario.detail, season: scenario.season });
   bindCard($('slot').querySelector('.card'));
 }
 
@@ -849,7 +851,7 @@ function recolor(root, pal) {
     for (const sheet of [...(node.adoptedStyleSheets ?? []), ...node.querySelectorAll('style')].map(x => x.sheet ?? x)) { try { walkRules(sheet.cssRules); } catch {} }
     for (const el of node.querySelectorAll('*')) {
       for (const a of ['style', 'fill', 'stroke', 'stop-color']) if (el.hasAttribute(a)) { const v = keep(el, a, el.getAttribute(a)), nv = recolorText(v, pal); if (nv !== el.getAttribute(a)) el.setAttribute(a, nv); }
-      if (el.shadowRoot && el.localName !== 'hestia-weather-sky') visit(el.shadowRoot);
+      if (el.shadowRoot && el.localName !== 'hestia-weather-scene') visit(el.shadowRoot);
     }
   };
   visit(root);

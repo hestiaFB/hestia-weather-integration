@@ -67,17 +67,17 @@ Dans **Ajouter une carte**, cherchez « Hestia-FB » : trois entrées, une par t
   Un appui sur une étiquette affiche son point ; le défilement se met en pause au survol.
 - **La météo du moment** à droite : ciel, température, tendance, source.
 
-Derrière, **le ciel animé** suit le temps du moment : soleil à rayons, lune à cratères, nuages, orages avec éclairs, rafales ; la neige tombe et tient au sol, la grêle rebondit, la pluie éclabousse.
+Derrière, **le ciel animé**, dessiné comme une affiche aux couleurs pastel, suit le temps et l’heure : le soleil et la lune à leur place, les étoiles, les nuages, les orages avec leurs éclairs, les rafales ; la neige tombe et tient au sol, la grêle rebondit, la pluie éclabousse. De jour, par beau temps, des oiseaux passent. Le texte se met en blanc sur un ciel sombre, et toujours en thème sombre.
 
 ## Le décor
 
-Le ciel peut se poser sur **un paysage**, au choix dans les réglages de la carte (**Décor**) : une maison à la campagne, un village, la ville, un appartement, la montagne ou le bord de mer. Sans décor, la carte garde le ciel seul, comme avant.
+Le ciel peut se poser sur **un paysage**, au choix dans les réglages de la carte (**Décor**) : une maison à la campagne, un village, la ville, un appartement, la montagne ou le bord de mer. Partout, la maison de Hestia est là. Sans décor, la carte montre le même ciel, seul.
 
 - **Le soleil et la lune passent à leur vraie heure**, calculée pour votre lieu ; la lune montre sa vraie phase.
 - **La saison se lit sur les arbres et les collines** ; les arbres plient au vent et restent immobiles par temps calme.
 - **Les fenêtres s’allument** le soir jusqu’au coucher, ou suivent les lumières de votre choix. **La cheminée fume** quand le poêle ou le chauffage choisi est allumé.
 - **Tout ce que le vent pousse va dans le même sens** : pluie, filets de vent, nuages.
-- **Ciel seul** garde le soleil et la lune à l’heure sans le paysage.
+- **Masquer le décor** garde le ciel de ce lieu, sans le paysage.
 
 Le décor est léger : seuls des déplacements et des fondus sont animés, et tout se met en pause hors de l’écran.
 
