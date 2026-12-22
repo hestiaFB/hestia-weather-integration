@@ -11,11 +11,13 @@ import { css, html, LitElement } from 'lit';
 import { property } from 'lit/decorators.js';
 
 import { define } from './define';
-import { bright, clamp, f, GY, HX, VH, VW } from './scene/draw';
+import { bright, clamp, f, GY, HX, span, VH, VW } from './scene/draw';
 import { palette, read, type SceneProps } from './scene/light';
 import { cloudInk, clouding, moving, picture, twinkling } from './scene/sky';
 
 let scenes=0;
+/** The land is widened by steps of this many units: a resize does not redraw it at every pixel. */
+const STEP=20;
 
 @define('hestia-weather-scene')
 export class HestiaWeatherScene extends LitElement implements SceneProps {
@@ -55,6 +57,7 @@ export class HestiaWeatherScene extends LitElement implements SceneProps {
   private frame=0;
   private movingKey='';
   private arc=[0,0,0];
+  private sides=[0,0];
   private darkTheme=false;
   private darkSky=false;
   private intersection?:IntersectionObserver;
@@ -95,21 +98,23 @@ export class HestiaWeatherScene extends LitElement implements SceneProps {
     this.stale=true;
     if(this.seen&&!this.frame) this.frame=requestAnimationFrame(()=>{this.frame=0;this.draw();});
   }
-  /** Where the picture lands: it covers the box, on its ground, the house at --nw-house-x of the width; the sun and the moon cross what is left in sight. */
+  /** Where the picture lands: it covers the box, on its ground, the house at --nw-house-x of the width; the sun and the moon cross what is left in sight.
+   *  A box wider than the picture gets more land on both sides (`sides`, by steps), never a bigger house. */
   private frameAt() {
     const w=this.clientWidth,h=this.clientHeight;if(!w||!h) return undefined;
-    const st=getComputedStyle(this),part=(n:string,d:number)=>(parseFloat(st.getPropertyValue(n))||d)/100;
-    const k=Math.max(w/VW,h/VH),W=VW*k,H=VH*k,x=Math.round(clamp(w*part('--nw-house-x',46)-HX*k,w-W,0)),y=Math.round(h-H);
-    return {k,W,H,x,y,arc:[(w*part('--nw-orb-from',10)-x)/k,(w*part('--nw-orb-to',76)-x)/k,Math.max(44,-y/k+34)]};
+    const st=getComputedStyle(this),part=(n:string,d:number)=>(parseFloat(st.getPropertyValue(n))||d)/100,house=w*part('--nw-house-x',46);
+    const k=Math.max(Math.min(w/VW,1),h/VH),H=VH*k,wide=w>VW*k+1,x=Math.round(wide?house-HX*k:clamp(house-HX*k,w-VW*k,0)),y=Math.round(h-H);
+    const sides=wide?[x/k,(w-x)/k-VW].map(v=>Math.max(0,Math.ceil(v/STEP)*STEP)):[0,0];
+    return {k,H,x,y,sides,arc:[(w*part('--nw-orb-from',10)-x)/k,(w*part('--nw-orb-to',76)-x)/k,Math.max(44,-y/k+34)]};
   }
   private draw() {
     const at=this.frameAt();if(!at||!this.hasUpdated) return;
-    this.stale=false;this.arc=at.arc;
+    this.stale=false;this.arc=at.arc;this.sides=at.sides;span(...at.sides);
     const o=read(this),q=palette(o),low=this.quality==='low',pic=picture(this,o,q,this.uid,at.arc),cl=this.layer('cl');
     this.layer('still').innerHTML=pic.sky;this.layer('land').innerHTML=pic.land;
     this.darkSky=bright(q.sky[1])<.52;this.toggleAttribute('deep',this.darkTheme||this.darkSky);
     // What moves is only rebuilt when more than the minute changes: the rain never starts again while the day goes by.
-    const key=JSON.stringify([o.c,o.d,o.season,this.place,this.wind,this.gust,this.smoke,this.snowCover,this.skyOnly,low,o.up,o.moonUp,Math.round(o.dusk*5),o.lit]);
+    const key=JSON.stringify([o.c,o.d,o.season,this.place,this.wind,this.gust,this.smoke,this.snowCover,this.skyOnly,low,at.sides,o.up,o.moonUp,Math.round(o.dusk*5),o.lit]);
     if(key!==this.movingKey) {
       this.movingKey=key;const clouds=clouding(o,this.uid,low);
       this.layer('fx').innerHTML=moving(this,o,q,this.uid,low);this.layer('fx0').innerHTML=twinkling(o);cl.innerHTML=clouds?`<div>${clouds}</div>`:'';
@@ -119,12 +124,12 @@ export class HestiaWeatherScene extends LitElement implements SceneProps {
   }
   private fit(at=this.frameAt()) {
     if(!at||!this.hasUpdated) return;
-    const {k,W,H,x,y}=at,cl=this.layer('cl');
-    for(const n of ['still','land']) {const g=this.layer(n).firstElementChild as SVGElement|null;if(g) g.style.cssText=`left:${x}px;top:${y}px;width:${Math.ceil(W)}px;height:${Math.ceil(H)}px`;}
+    const {k,H,x,y}=at,[left,right]=this.sides,cl=this.layer('cl');
+    for(const n of ['still','land']) {const g=this.layer(n).firstElementChild as SVGElement|null;if(g) g.style.cssText=`left:${f(x-left*k)}px;top:${y}px;width:${Math.ceil((VW+left+right)*k)}px;height:${Math.ceil(H)}px`;}
     for(const n of ['fx0','fx']) this.layer(n).style.transform=`translate(${x}px,${y}px) scale(${k})`;
     cl.style.setProperty('--gh',`${this.skyOnly?0:f((VH-GY)*k)}px`);cl.classList.toggle('bare',this.skyOnly);
-    // Another width shows another part of the sky: the sun moves with it.
-    if(at.arc.some((v,i)=>Math.abs(v-this.arc[i])>6)) this.ask();
+    // Another width shows another part of the sky: the sun moves with it, and the land may need another stretch.
+    if(at.arc.some((v,i)=>Math.abs(v-this.arc[i])>6)||at.sides.some((v,i)=>v!==this.sides[i])) this.ask();
   }
 
   static styles=css`
@@ -132,8 +137,8 @@ export class HestiaWeatherScene extends LitElement implements SceneProps {
     .probe{position:absolute;width:0;height:0;color:var(--nw-fg,#253047);transition:color .01s}
     .pic{position:absolute;left:0;top:0;display:block}.fx,.fx0{position:absolute;left:0;top:0;width:768px;height:240px;transform-origin:0 0}.fx>*,.fx0>*,.burst>*{position:absolute;display:block}.burst{inset:0;animation:burst 14s ease-in-out infinite}
     .off *{animation-play-state:paused!important}
-    .flock{left:330px;top:26px;width:110px;height:58px;animation:flock 58s linear -20s infinite}.flock>div{position:absolute;inset:0;animation:glide 7s ease-in-out infinite alternate}.bird{position:absolute;display:block;overflow:hidden}.bird svg{display:block;animation:flap 4s infinite}
-    @keyframes flock{from{transform:translateX(-450px)}84%,to{transform:translateX(450px)}}@keyframes glide{from{transform:translateY(-5px)}to{transform:translateY(8px)}}
+    .flock{top:26px;width:110px;height:58px;animation:flock 58s linear -20s infinite}.flock>div{position:absolute;inset:0;animation:glide 7s ease-in-out infinite alternate}.bird{position:absolute;display:block;overflow:hidden}.bird svg{display:block;animation:flap 4s infinite}
+    @keyframes flock{from{transform:translateX(calc(var(--fly)*-1))}84%,to{transform:translateX(var(--fly))}}@keyframes glide{from{transform:translateY(-5px)}to{transform:translateY(8px)}}
     @keyframes flap{0%{transform:none;animation-timing-function:steps(8,end)}13.99%{transform:translateX(-88.8889%);animation-timing-function:step-end}14%{transform:none;animation-timing-function:steps(8,end)}27.99%{transform:translateX(-88.8889%);animation-timing-function:step-end}28%{transform:none;animation-timing-function:steps(8,end)}41.99%{transform:translateX(-88.8889%);animation-timing-function:step-end}42%{transform:none;animation-timing-function:steps(8,end)}55.99%{transform:translateX(-88.8889%);animation-timing-function:step-end}56%,to{transform:translateX(-11.1111%)}}
     .tw{animation:tw 3.4s ease-in-out infinite alternate}@keyframes tw{from{opacity:1}to{opacity:.2}}
     .sway{transform-origin:50% 100%;animation:sway 2s ease-in-out infinite alternate}@keyframes sway{from{transform:rotate(var(--a))}to{transform:rotate(var(--b))}}
@@ -174,7 +179,7 @@ export class HestiaWeatherScene extends LitElement implements SceneProps {
     @keyframes drift {from{transform:translateX(-18px);}to{transform:translateX(22px);}}
     .fog{background:radial-gradient(closest-side,var(--c) 0 25%,transparent);animation:fog 30s ease-in-out infinite alternate}@keyframes fog{from{transform:translateX(-46px)}to{transform:translateX(46px)}}
     .gu{opacity:0;animation:gu 3s ease-in-out infinite}@keyframes gu{0%{transform:translateX(120px);opacity:0}35%{opacity:var(--o)}65%{opacity:var(--o)}100%{transform:translateX(-160px);opacity:0}}
-    .lf{left:790px;border-radius:60% 0 60% 0;animation:lf 3s linear infinite}@keyframes lf{0%{transform:translate(0,0) rotate(0)}30%{transform:translate(-250px,-18px) rotate(-240deg)}60%{transform:translate(-500px,14px) rotate(-430deg)}100%{transform:translate(-830px,-6px) rotate(-720deg)}}
+    .lf{border-radius:60% 0 60% 0;animation:lf 3s linear infinite}@keyframes lf{0%{transform:translate(0,0) rotate(0)}30%{transform:translate(calc(var(--go)*.3),-18px) rotate(-240deg)}60%{transform:translate(calc(var(--go)*.6),14px) rotate(-430deg)}100%{transform:translate(var(--go),-6px) rotate(-720deg)}}
     .fy{width:12px;height:12px;border-radius:50%;background:radial-gradient(circle,#faffcf 0 12%,rgba(230,255,138,.6) 20%,rgba(230,255,138,0) 68%);animation:fy 9s ease-in-out infinite}@keyframes fy{0%{transform:translate(0,0);opacity:.2}20%{opacity:1}35%{transform:translate(14px,-9px);opacity:.25}60%{transform:translate(-8px,-18px);opacity:1}80%{opacity:.3}100%{transform:translate(0,0);opacity:.2}}
     /* Paused, not removed: every animation starts part way through, so a still sky keeps its drops, its birds and its clouds. */
     @media (prefers-reduced-motion:reduce){:is(.fx0,.cl,.fx) *{animation-play-state:paused!important}}

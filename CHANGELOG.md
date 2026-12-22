@@ -1,3 +1,7 @@
+## 4.5.1 — Correction de bug
+
+Correction de bug depuis la 4.5.0.
+
 ## 4.5.0 — Un nouveau ciel
 
 - **Le ciel de la carte est redessiné**, comme une affiche un peu rétro aux couleurs pastel. Il remplace l'ancien partout : carte complète, les trois tuiles et la fenêtre « météo complète ».

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { span } from '../src/ui/scene/draw';
 import { palette, read, type SceneProps } from '../src/ui/scene/light';
 import { cloudInk, clouding, moving, picture, twinkling } from '../src/ui/scene/sky';
 
@@ -23,6 +24,18 @@ describe('The sky and its places', () => {
       expect(draw({ place, condition, hour, season, wind: hour * 3, gust: hour * 5 }).all, `${place} ${condition} ${hour}`).not.toMatch(/NaN|undefined|Infinity|\[object/);
     for (const detail of DETAILS) for (const condition of ['partlycloudy', 'fog', 'rainy', 'snowy', 'lightning-rainy']) for (const skyOnly of [false, true])
       expect(draw({ detail, condition, skyOnly }).all, `${condition} ${detail}`).not.toMatch(/NaN|undefined|Infinity|\[object/);
+  });
+  it('widens the land on a wide card, with whole numbers and one id each', () => {
+    try {
+      for (const [left, right] of [[20, 0], [360, 100], [1000, 420]]) for (const place of PLACES) for (const condition of ['sunny', 'pouring', 'snowy', 'fog', 'windy', 'lightning']) for (const [hour, season] of [[3, 'winter'], [13, 'autumn']] as Array<[number, string]>) {
+        span(left, right);
+        const { sky, land, all } = draw({ place, condition, hour, season, wind: 60, gust: 80 }), name = `${place} ${condition} ${hour} ${left}`;
+        expect(all, name).not.toMatch(/NaN|undefined|Infinity|\[object/);
+        for (const layer of [sky, land].filter(Boolean)) expect(layer, name).toContain(`viewBox="${-left} 0 ${768 + left + right} 240"`);
+        const ids = [...all.matchAll(/ id="([^"]+)"/g)].map(m => m[1]);
+        expect(new Set(ids).size, name).toBe(ids.length);
+      }
+    } finally { span(); }
   });
   it('gives an id once in a drawing', () => {
     for (const place of PLACES) for (const condition of ['sunny', 'lightning-rainy', 'windy']) {

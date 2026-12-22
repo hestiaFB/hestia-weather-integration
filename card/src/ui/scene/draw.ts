@@ -1,6 +1,9 @@
 /** Drawing tools of the scene: numbers, colours, and the shapes the landscapes are made of. All return SVG paths, as text. */
 /** The picture is composed 768 × 240; the house stands at HX, on the ground GY. */
 export const VW=768,VH=240,HX=500,GY=208;
+/** On a wide card the picture is not magnified: the land goes on, on both sides. Its left and right edges, set by `span` before each drawing (all of it is drawn in one go). */
+export let X0=0,X1=VW;
+export function span(left=0,right=0) {X0=-left;X1=VW+right;}
 /** One decimal: enough for a path, and shorter. */
 export const f=(n:number)=>Math.round(n*10)/10;
 /** How bright a colour looks, 0 to 1. */
@@ -34,14 +37,17 @@ type Rand=()=>number;
 function smooth(p:Pt[]){let d=`M${f(p[0][0])},${f(p[0][1])}`;for(let i=0;i<p.length-1;i++){const a=p[i-1]||p[i],b=p[i],c=p[i+1],e=p[i+2]||c;d+=`C${f(b[0]+(c[0]-a[0])/6)},${f(b[1]+(c[1]-a[1])/6)} ${f(c[0]-(e[0]-b[0])/6)},${f(c[1]-(e[1]-b[1])/6)} ${f(c[0])},${f(c[1])}`;}return d;}
 /** A line of hills, as a function of x. */
 export const ridge=(ph:number,y:number,amp:number)=>(x:number)=>y+amp*(Math.sin(x*.008+ph)*.6+Math.sin(x*.019+ph*2.3)*.3+Math.sin(x*.041+ph*4)*.1);
-export const ridgeD=(g:(x:number)=>number,b=VH)=>{const p:Pt[]=[];for(let x=-20;x<=VW+20;x+=40)p.push([x,g(x)]);return smooth(p)+`L${VW+20},${b}L-20,${b}Z`;};
+export const ridgeD=(g:(x:number)=>number,b=VH)=>{const p:Pt[]=[];for(let x=X0-20;x<X1+60;x+=40)p.push([x,g(x)]);return smooth(p)+`L${X1+20},${b}L${X0-20},${b}Z`;};
 export function pine(x:number,b:number,h:number,w:number,r:Rand,lean=0){const n=Math.max(4,Math.round(h/8)),R:Pt[]=[],L:Pt[]=[],sx=(y:number)=>x+lean*(b-y);for(let i=1;i<=n;i++){const t=i/n,y=b-h+t*h*.96,wr=w*Math.pow(t,.8)*(.8+r()*.35),wl=w*Math.pow(t,.8)*(.8+r()*.35),c=sx(y);R.push([c+wr,y+2+r()*2],[c+wr*.42,y-1]);L.push([c-wl,y+2+r()*2],[c-wl*.42,y-1]);}
  let d=`M${f(sx(b-h))},${f(b-h)}`;for(const p of R)d+=`L${f(p[0])},${f(p[1])}`;const tw=Math.max(1,w*.07);d+=`L${f(x+tw)},${f(b)}L${f(x-tw)},${f(b)}`;for(let i=L.length-1;i>=0;i-=2)d+=`L${f(L[i][0])},${f(L[i][1])}L${f(L[i-1][0])},${f(L[i-1][1])}`;return d+'Z';}
 export const pineSnow=([x,b,h,w]:Pt,lean=0)=>{let d='';for(const [t,k] of [[0,.32],[.34,.55],[.62,.8]]){const y=b-h+t*h,c=x+lean*(b-y),q=w*k*.62,z=h*.17;d+=`M${f(c)},${f(y)}L${f(c+q)},${f(y+z)}L${f(c+q*.3)},${f(y+z*.7)}L${f(c-q*.25)},${f(y+z*1.05)}L${f(c-q)},${f(y+z*.95)}Z`;}return d;};
 export const blob=(l:Pt[])=>l.map(([x,y,r])=>`M${f(x-r)},${f(y)}a${f(r)},${f(r)} 0 1,0 ${f(r*2)},0a${f(r)},${f(r)} 0 1,0 ${f(-r*2)},0Z`).join('');
 export const cypress=(x:number,b:number,h:number,w:number)=>`M${f(x)},${f(b-h)}C${f(x+w)},${f(b-h*.6)} ${f(x+w)},${f(b-h*.15)} ${f(x+w*.25)},${f(b)}L${f(x-w*.25)},${f(b)}C${f(x-w)},${f(b-h*.15)} ${f(x-w)},${f(b-h*.6)} ${f(x)},${f(b-h)}Z`;
-export function peaks(r:Rand,y:number,amp:number,n:number){const p:Pt[]=[];for(let i=0;i<=n*2;i++){const x=-30+i*(VW+60)/(n*2)+(r()-.5)*20;p.push([x,i%2?y-amp*(.55+r()*.45):y+amp*(.1+r()*.25)]);}return p;}
-export const poly=(p:Pt[],b=VH)=>'M'+p.map(q=>f(q[0])+','+f(q[1])).join('L')+`L${VW+30},${b}L-30,${b}Z`;
+export function peaks(r:Rand,y:number,amp:number,n:number){const p:Pt[]=[];for(let i=0;i<=n*2;i++){const x=-30+i*(VW+60)/(n*2)+(r()-.5)*20;p.push([x,i%2?y-amp*(.55+r()*.45):y+amp*(.1+r()*.25)]);}return onward(p,y,amp,(VW+60)/(n*2));}
+/** A line of peaks carried on to both edges, a peak and a hollow at a time. */
+export function onward(p:Pt[],y:number,amp:number,step:number){const more=(x:number,i:number)=>[[x+(rnd(i,41)-.5)*16,y-amp*(.5+rnd(i,42)*.5)],[x,y+amp*(.1+rnd(i,43)*.25)]];
+ for(let i=1,x=p[0][0];x>X0-30;x-=2*step,i++){const [a,b]=more(x-2*step,i);p.unshift(b,[a[0]+step,a[1]]);}for(let i=101,x=p[p.length-1][0];x<X1+30;x+=2*step,i++){const [a,b]=more(x+2*step,i);p.push([a[0]-step,a[1]],b);}return p;}
+export const poly=(p:Pt[],b=VH)=>'M'+p.map(q=>f(q[0])+','+f(q[1])).join('L')+`L${X1+30},${b}L${X0-30},${b}Z`;
 /** The side of each peak that the light touches. */
 export function facets(p:Pt[],sun:number,b=VH){let o='';for(let i=1;i<p.length-1;i+=2){const[px,py]=p[i],k=sun>px?1:-1,[vx,vy]=p[i+k];o+=`M${f(px)},${f(py)}L${f(vx)},${f(vy)}L${f(vx)},${b}L${f(px+k*4)},${b}`;for(let j=5;j>0;j--){const t=j/5;o+=`L${f(px+k*(j%2?10:-4)*t)},${f(py+(b-py)*t*.9)}`;}o+='Z';}return o;}
 export const capsD=(p:Pt[],k:number)=>{let o='';for(let i=1;i<p.length-1;i+=2){const[x,y]=p[i],[lx,ly]=p[i-1],[rx,ry]=p[i+1],a=(t:number)=>[x+(lx-x)*t,y+(ly-y)*t],b=(t:number)=>[x+(rx-x)*t,y+(ry-y)*t],L=a(k),R=b(k*.9),w=R[0]-L[0],yy=Math.max(L[1],R[1]);o+=`M${f(x)},${f(y)}L${f(R[0])},${f(R[1])}L${f(x+w*.22)},${f(yy-6)}L${f(x+w*.06)},${f(yy+3)}L${f(x-w*.14)},${f(yy-7)}L${f(L[0])},${f(L[1])}Z`;}return o;};
