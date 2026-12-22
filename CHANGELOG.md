@@ -1,3 +1,15 @@
+## 4.5.0 — Un nouveau ciel
+
+- **Le ciel de la carte est redessiné**, comme une affiche un peu rétro aux couleurs pastel. Il remplace l'ancien partout : carte complète, les trois tuiles et la fenêtre « météo complète ».
+- **La maison de Hestia dans tous les décors** : campagne, village, ville, appartement, montagne et bord de mer sont redessinés, avec la même maison bien en vue. Les nuages et les orages gardent leur dessin.
+- **Sans décor aussi, le ciel suit l'heure** : le soleil et la lune passent à leur vraie place, avec l'aube, le crépuscule et les étoiles. Avant, il fallait choisir un décor.
+- **Des oiseaux** traversent le ciel de jour, par beau temps.
+- **Un texte plus facile à lire** : en thème sombre, le voile gris devient une ombre bleu nuit, douce et sans bord. En thème clair, le texte passe en blanc quand le ciel est sombre (nuit, pluie, orage). Sur les tuiles, il est toujours en blanc.
+- **Tuile fenêtre** : pendant un orage, la température ne s'écrit plus en blanc sur fond blanc en thème clair.
+- **Plus léger** : le ciel et le paysage sont une image fixe, seuls les nuages, la pluie et ce qui bouge sont animés.
+
+Vos réglages ne changent pas : le décor choisi reste le même.
+
 ## 4.4.6 — La WS90 « Shelly » trouvée en entier
 
 - **Station Ecowitt WS90 vendue par Shelly** (issue 102) : reliée en Bluetooth (BTHome), elle nomme ses capteurs d'après leur mesure seule (« Vitesse », « Vitesse 2 », « Direction », « Pression », « Éclairement »), sans dire « vent » : Hestia Weather pouvait ne trouver que la température et l'humidité. Une fois la station trouvée par son thermomètre, chaque mesure encore vide est prise sur la même station d'après son type et son unité : vent, rafales, direction, pression, lumière, UV. Le vent de type « vitesse » peut aussi se choisir à la main.

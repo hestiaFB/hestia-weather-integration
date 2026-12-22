@@ -104,9 +104,6 @@ export const pieces = css`
   /* Today's low and high: a quiet line under the temperature. */
   .nw-now .range { display:flex; gap:10px; font-size:var(--nw-fs-small); font-weight:600; font-variant-numeric:tabular-nums; white-space:nowrap;
     color:color-mix(in srgb, currentColor 82%, transparent); }
-  /* Storm and downpour clouds stay dark whatever the theme: the text on them turns white, the pills keep the theme. */
-  .dark-sky .nw-now:not(.nw-glass) { color:#fff; text-shadow:0 1px 5px #0b1a2b99; }
-  .dark-sky .nw-now:not(.nw-glass) .nw-label { color:rgba(255,255,255,.88); }
 
   .nw-sub { margin:-8px 0 0; font-size:var(--nw-fs-small); color:var(--nw-fg2); }
   .nw-empty { margin:0; padding:14px 0; text-align:center; font-size:var(--nw-fs-small); color:var(--nw-fg2); }
