@@ -1,3 +1,10 @@
+## 4.5.1 — Le paysage s'élargit au lieu de grossir
+
+- **Carte complète sur un grand écran** : le dessin grossissait avec la largeur de la carte, jusqu'à ne plus montrer que la maison. Maintenant, la maison garde sa taille et c'est le paysage qui continue de chaque côté : d'autres sommets, champs, façades, immeubles ou calanques selon le décor. Le ciel se voit de nouveau en entier, avec les étoiles et les oiseaux.
+- **Le voile clair derrière le texte** s'arrête avec le texte : sur une carte large, il ne cache plus la moitié du paysage.
+
+Rien ne change sur les tuiles et sur téléphone.
+
 ## 4.5.0 — Un nouveau ciel
 
 - **Le ciel de la carte est redessiné**, comme une affiche un peu rétro aux couleurs pastel. Il remplace l'ancien partout : carte complète, les trois tuiles et la fenêtre « météo complète ».

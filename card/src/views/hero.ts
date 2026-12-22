@@ -72,8 +72,8 @@ export const heroStyles = css`
   .nw-hero > :is(.sky, .veil) { position:absolute; grid-row:1 / 3; grid-column:1 / -1; top:-20px; left:-24px; right:-24px; bottom:-12px; pointer-events:none; }
   .nw-hero > .sky { z-index:-2; }
   .nw-hero > .veil { z-index:-1; }
-  .nw-hero > .veil { background:linear-gradient(90deg, var(--nw-bg) 0%, color-mix(in srgb, var(--nw-bg) 88%, transparent) 24%,
-    color-mix(in srgb, var(--nw-bg) 30%, transparent) 44%, transparent 56%); }
+  .nw-hero > .veil { background:linear-gradient(90deg, var(--nw-bg) 0%, color-mix(in srgb, var(--nw-bg) 88%, transparent) min(24%, 412px),
+    color-mix(in srgb, var(--nw-bg) 30%, transparent) min(44%, 756px), transparent min(56%, 962px)); }
   /* On a dark theme, the card's grey over a bright sky looked like fog, and on a light one dark letters were lost on a night or a storm: a clear night-blue shade instead, spread over the whole width with no edge,
      and the text in white with a soft shadow. Pastel skies are bright: the shadow of the letters does part of the work. */
   .nw-hero:has(> .sky > [deep]) > .veil { background:radial-gradient(ellipse 100% 175% at 0 25%,
