@@ -1,6 +1,6 @@
 ## 4.5.2 — Correction de bug
 
-La lumière choisie pour la maison n'allume plus que ses fenêtres, pas celles des voisins.
+Correction de bug depuis la 4.5.0.
 
 ## 4.5.1 — Correction de bug
 
