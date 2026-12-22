@@ -349,7 +349,7 @@ export class HestiaWeatherCard extends LitElement {
       folded: this.folded, onFold: id => { this.folded = { ...this.folded, [id]: !this.folded[id] }; },
       air: { tomorrow: this.airTomorrow, onDay: (kind, tomorrow) => { this.airTomorrow = { ...this.airTomorrow, [kind]: tomorrow }; } } });
     const title = `${t('Météo')}${view.location ? ` · ${view.location}` : ''}`;
-    const dialog = () => this.dialogOpen ? html`<dialog class="nw-dialog" aria-label=${title} @close=${() => { this.dialogOpen = false; }} @click=${this.openEntity} @keydown=${this.entityKey}>
+    const dialog = () => this.dialogOpen ? html`<dialog class="nw-dialog" aria-label=${title} @close=${this.dialogClosed} @click=${this.openEntity} @keydown=${this.entityKey}>
         <header><b>${title}</b><button type="button" @click=${this.closeDialog}>${t('Fermer')}</button></header>${full()}</dialog>` : nothing;
     const holdTarget = this.holdTarget;
     if (config.format === 'records') return records(dialog());
@@ -475,7 +475,10 @@ export class HestiaWeatherCard extends LitElement {
     else if (target === 'forecast' && this.view?.weatherEntity)
       this.dispatchEvent(new CustomEvent('hass-more-info', { detail: { entityId: this.view.weatherEntity }, bubbles: true, composed: true }));
   }
-  private closeDialog = () => { this.renderRoot.querySelector('dialog')?.close(); };
+  /** The browser may tell of a closing late: one about a window already replaced or open again changes nothing. */
+  private dialogClosed = (e: Event) => { const dialog = e.currentTarget as HTMLDialogElement; if (dialog.isConnected && !dialog.open) this.dialogOpen = false; };
+  /** Told at once, not at the « close » event: a redraw in between would open the window again for an instant, and take the keyboard's focus. */
+  private closeDialog = () => { this.renderRoot.querySelector('dialog')?.close(); this.dialogOpen = false; };
   /** A value of the full card opens its sensor's details, like the rest of Home Assistant. */
   private openEntity = (e: Event) => {
     const target = e.composedPath().find((el): el is HTMLElement => el instanceof HTMLElement && el.hasAttribute('data-entity'));

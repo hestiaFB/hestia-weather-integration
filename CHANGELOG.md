@@ -1,3 +1,7 @@
+## 4.5.3 — Correction de bug
+
+Correction de bug depuis la 4.5.0.
+
 ## 4.5.2 — Correction de bug
 
 Correction de bug depuis la 4.5.0.
