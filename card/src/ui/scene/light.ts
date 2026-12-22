@@ -7,11 +7,12 @@ export interface SceneProps { condition:string; detail:string; season:string; pl
 /** The weather, read once.
  *  c, d: condition and nuance · up: daylight · p, m: how far the sun and the moon are on their course (0 → 1) · dusk: 1 at sunrise and sunset · alt: the sun's height
  *  cover: how much the grey sky replaces the clear one · dark: how heavy it is · closed: no gap in the clouds · open: the sun and the moon can show
+ *  lit, downstairs, lamp: the home's windows and its porch, which may follow the home's own lights · town, shops, street: the neighbours, who only follow the hour ·
  *  lean: how much the trees bend · sc: snow on the ground · fogK: how much the distance fades · moon, moonLit: phase and lit share · flip: the light comes from the right. */
 export interface Sky { c:string; d:string; season:string; up:boolean; p:number; m:number; dusk:number; evening:boolean; alt:number; moonUp:boolean; moon:number; moonLit:number; flip:boolean;
   freezing:boolean; stormHail:boolean; distant:boolean; drizzle:boolean; showers:boolean; hail:boolean; heavy:boolean; rain:boolean; snow:boolean; storm:boolean; bolts:boolean; fog:boolean;
   cover:number; dark:number; closed:boolean; open:boolean; clouded:boolean; grey:boolean; windy:boolean; breeze:boolean; gale:boolean; lean:number; sc:number; fogK:number;
-  lit:boolean; downstairs:boolean; lamp:boolean; late:boolean; asleep:boolean; showSun:boolean; showMoon:boolean; pale:boolean }
+  lit:boolean; downstairs:boolean; lamp:boolean; town:boolean; shops:boolean; street:boolean; late:boolean; showSun:boolean; showMoon:boolean; pale:boolean }
 type House=Record<'wall'|'wall2'|'roof'|'roof2'|'chim'|'door'|'shut'|'frame'|'pane'|'step'|'path'|'edge'|'smoke',string>;
 /** Sky from top to horizon, three ranges of mountains (shade, light), foreground, knoll, sun, glow, clouds, ring, and the house. */
 interface Tones { sky:string[]; m:string[]; ml:string[]; fg:string; knoll:string; orb:string[]; glowc:string; cl:string[]; ring:string; H:House }
@@ -53,7 +54,7 @@ export function read(p:SceneProps):Sky {const c=p.condition,d=p.detail||'',o={c,
  o.fogK=o.fog?({mist:.22,patches:.12,dense:.95,'freezing-fog':.68} as Record<string,number>)[d]??.62:c==='snowy'?(d==='heavy-snow'?.4:.16):o.heavy?.22:0;
  const f1=((p.moonPhase%1)+1)%1;o.moon=f1;o.moonLit=(1-Math.cos(2*Math.PI*f1))/2;
  const dim=!o.up||o.dusk>.35||(o.cover*o.dark>.55),asleep=h>.5&&h<5.5,late=h>=22.5||h<=.5;
- o.lit=p.lights==='on'||(p.lights==='auto'&&dim&&!asleep);o.downstairs=o.lit&&(p.lights==='on'||!late||o.up);o.lamp=p.lights!=='off'&&(!o.up||o.dusk>.5);o.late=late;o.asleep=asleep;
+ o.lit=p.lights==='on'||(p.lights==='auto'&&dim&&!asleep);o.downstairs=o.lit&&(p.lights==='on'||!late||o.up);o.street=!o.up||o.dusk>.5;o.lamp=p.lights!=='off'&&o.street;o.town=dim&&!asleep;o.shops=o.town&&(!late||o.up);o.late=late;
  o.showSun=o.up&&(o.open||d==='veil'||(o.fog&&d!=='dense'));o.pale=o.fog&&!['mist','patches'].includes(d)||d==='veil';o.showMoon=o.moonUp&&o.open&&!o.fog&&o.moonLit>.02;return o;}
 
 /** The colours of this weather at this hour. */
