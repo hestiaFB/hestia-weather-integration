@@ -1,3 +1,7 @@
+## 4.6.0 — Le bandeau partagé avec le Veilleur
+
+- **Pour le Veilleur malgré lui** : Hestia Weather peut lui donner les infos du bandeau de la carte complète (le temps, la température, la mini et la maxi du jour, le bulletin, la nouvelle saison), en français, en anglais ou en allemand. Rien ne change sur vos cartes.
+
 ## 4.5.3 — Correction de bug
 
 Correction de bug depuis la 4.5.0.

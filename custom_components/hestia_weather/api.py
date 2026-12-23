@@ -119,6 +119,26 @@ class HestiaWeatherApi:
         return {"entry_id": entry.entry_id, "condition": local.condition, "observed": bool(local.observed), "cloud_coverage": cover,
                 "at": data.computed.isoformat() if getattr(data, "computed", None) else None}
 
+    def summary(self, entry_id: str | None = None, language: str | None = None) -> dict[str, Any] | None:
+        """What the full card's banner says now, already worded: `location`; `condition` with its `label` and `icon` (« Nuit
+        claire »); `temperature`, and today's forecast `low` and `high` under it (°C, None when unknown); `bulletin` the day's
+        text, or None; `season` `{"label", "icon"}` only during a season's first week, when the banner shows it, else None.
+
+        `language`: Home Assistant's by default. Only the languages somebody follows are computed, besides French: give the
+        same one to `add_listener`. None without a place, before the first calculation, or while that language is computed."""
+        entry = self._entry(entry_id)
+        data = getattr(entry.runtime_data, "data", None) if entry is not None else None
+        view = entry.runtime_data.view_for(language or self.hass.config.language) if data is not None else None
+        if view is None:
+            return None
+        now, season = view["now"], view["season"]
+        today = next((d for d in view.get("days") or () if d.get("today")), {})
+        return {"entry_id": entry.entry_id, "location": view.get("location") or entry.title, "condition": now["condition"],
+                "label": now["label"], "icon": now["icon"], "temperature": now.get("temperature"), "low": today.get("low"),
+                "high": today.get("high"), "bulletin": (view.get("bulletin") or {}).get("summary") or None,
+                "season": {"label": season["news"], "icon": season["info"]["icon"]} if season.get("news") else None,
+                "at": data.computed.isoformat()}
+
     def air(self, entry_id: str | None = None) -> dict[str, Any] | None:
         """Today's outdoor air from the source chosen in Hestia Weather, on Atmo's scale: 1 Bon to 6 Extrêmement mauvais.
 
@@ -266,14 +286,17 @@ class HestiaWeatherApi:
         return {"entry_id": entry.entry_id, "date": day.isoformat(), "heating": heating, "cooling": cooling,
                 "mean": round(mean, 1), "heating_base": HEATING_BASE, "cooling_base": COOLING_BASE, "source": source}
 
-    def add_listener(self, entry_id: str | None, update: Callable[[], None], brick: str | None = None) -> Callable[[], None]:
+    def add_listener(self, entry_id: str | None, update: Callable[[], None], brick: str | None = None,
+                     language: str | None = None) -> Callable[[], None]:
         """Calls `update` whenever this place is recomputed (new measures or forecasts).
 
-        `brick`: the listener's own domain (« hestia_comfort »), so that Hestia Weather's settings show it linked to this place."""
+        `brick`: the listener's own domain (« hestia_comfort »), so that Hestia Weather's settings show it linked to this place.
+        `language`: the one it reads `summary` in, computed with each calculation as long as it listens."""
         entry = self._entry(entry_id)
         if entry is None:
             return lambda: None
         remove = entry.runtime_data.async_add_listener(update)
+        leave = entry.runtime_data.async_want_language(language) if language else None
         key = (entry.entry_id, brick or "")
         self._links[key] = self._links.get(key, 0) + 1
 
@@ -285,6 +308,8 @@ class HestiaWeatherApi:
                 return
             stopped = True
             remove()
+            if leave is not None:
+                leave()
             self._links[key] -= 1
         return stop
 
