@@ -63,7 +63,7 @@ Hestia Weather publie pour les autres briques (Hestia Confort, Hestia Énergie, 
 - Un changement incompatible fait passer à la version 2 et se publie avec les briques qui la lisent (voir `CLAUDE.md`).
 - Toutes les méthodes prennent un `entry_id` facultatif, l’identifiant d’un lieu (une entrée de configuration). Sans `entry_id`, le seul lieu configuré est utilisé ; avec plusieurs lieux, sans `entry_id`, il n’y a pas de réponse (`None`, ou liste vide pour `hourly`) : la brique doit faire choisir un lieu avec `places()`. Un lieu non chargé compte comme absent.
 - Toutes les méthodes sont synchrones et lisent ce qui est déjà en mémoire, sauf `degree_days`, qui est une coroutine (`await`).
-- Les heures sont des textes ISO 8601 avec fuseau. Les méthodes qui lisent le dernier calcul du lieu (`air`, `pollen`, `rain`, `lightning`, `water`, `sky_now`) donnent `at`, l’heure de ce calcul. `at` change à chaque recalcul, même quand rien d’autre n’a changé : une brique qui compare deux réponses pour savoir s’il faut se recalculer doit **laisser `at` de côté**.
+- Les heures sont des textes ISO 8601 avec fuseau. Les méthodes qui lisent le dernier calcul du lieu (`air`, `pollen`, `rain`, `lightning`, `water`, `sky_now`, `summary`) donnent `at`, l’heure de ce calcul. `at` change à chaque recalcul, même quand rien d’autre n’a changé : une brique qui compare deux réponses pour savoir s’il faut se recalculer doit **laisser `at` de côté**.
 - Chaque réponse de type dictionnaire (sauf `station_shade` et `station_trust`) porte aussi `entry_id`.
 
 ### Les méthodes
@@ -76,6 +76,7 @@ Hestia Weather publie pour les autres briques (Hestia Confort, Hestia Énergie, 
 | `station_trust(entry_id)` | Jusqu’où chaque mesure de la station est fiable, et ce qui est retenu en ce moment. |
 | `hourly(entry_id)` | Les prévisions heure par heure. |
 | `sky_now(entry_id)` | Le ciel de maintenant, tel que l’affiche l’entité météo : `condition`, `observed` (vu par la station plutôt que prévu), `cloud_coverage` en % quand le service météo la donne. Confort s’en sert pour ne pas annoncer de grand soleil sous un ciel gris. |
+| `summary(entry_id, language=None)` | Ce que dit le bandeau de la carte complète, déjà rédigé : lieu, temps, température, mini et maxi, bulletin, nouvelle saison. |
 | `air(entry_id)` | La qualité de l’air du jour. |
 | `pollen(entry_id)` | Les pollens du jour et du lendemain. |
 | `season(entry_id)` | La saison du jour et la durée du jour. |
@@ -83,7 +84,7 @@ Hestia Weather publie pour les autres briques (Hestia Confort, Hestia Énergie, 
 | `lightning(entry_id)` | L’orage vu par Blitzortung. |
 | `water(entry_id)` | Les restrictions d’eau (sécheresse) du jour. |
 | `await degree_days(day, entry_id)` | Les degrés-jours d’un jour. |
-| `add_listener(entry_id, update, brick=None)` | S’abonner aux recalculs d’un lieu. |
+| `add_listener(entry_id, update, brick=None, language=None)` | S’abonner aux recalculs d’un lieu. |
 | `linked(entry_id)` | Les briques abonnées à ce lieu. |
 
 Le détail de chaque réponse suit. « Absent » veut dire que le champ peut valoir `None`.
@@ -225,12 +226,28 @@ Les degrés-jours d’un jour (`day` : une `date`, ou un `datetime` dont seule l
 
 `None` sans lieu, au-delà des prévisions, pour un jour passé sans capteur de température ou avec moins de 20 heures mesurées : jamais une valeur inventée. C’est une coroutine, car le passé est lu dans le Recorder. Lue par Hestia Énergie.
 
-#### `add_listener(entry_id, update, brick=None) -> Callable[[], None]`
+#### `summary(entry_id=None, language=None) -> dict | None`
+
+Ce que montre le bandeau de la carte complète, avec ses mots. Le « Veilleur malgré lui » s’en sert.
+
+- `location` : le nom du lieu, comme sur la carte.
+- `condition` : la condition Home Assistant (`sunny`, `rainy`…) ; `label` et `icon` : ceux de « En ce moment » (« Nuit claire », `mdi:…`).
+- `temperature` : la température en °C, absente quand elle est inconnue.
+- `low`, `high` : la mini et la maxi prévues aujourd’hui, en °C, arrondies au degré comme sur la carte ; absentes quand la prévision ne les donne pas.
+- `bulletin` : le texte entier du bulletin du jour, ou `None`.
+- `season` : `{"label": "C’est l’hiver", "icon": "mdi:…"}` pendant la première semaine d’une saison, quand la carte l’annonce ; `None` le reste du temps.
+
+`language` : la langue des textes (« fr », « en », « de »), celle de Home Assistant par défaut. Le français est toujours prêt. Une autre langue n’est calculée que si quelqu’un la suit : donner la même à `add_listener`.
+
+`None` sans lieu, avant le premier calcul, ou le temps que la langue demandée soit calculée ; `update` est appelé dès qu’elle est prête.
+
+#### `add_listener(entry_id, update, brick=None, language=None) -> Callable[[], None]`
 
 Appelle `update()` (sans argument, dans la boucle de Home Assistant) à chaque recalcul du lieu : nouvelles mesures ou nouvelles prévisions. Renvoie la fonction qui arrête l’écoute ; l’appeler deux fois ne fait rien de plus.
 
 - `entry_id` : le lieu ; `None` prend le seul lieu configuré. Sans lieu trouvé, rien n’est abonné et la fonction renvoyée ne fait rien : une brique doit donc s’abonner après le chargement de Hestia Weather.
 - `brick` : le domaine de la brique qui écoute (par exemple `"hestia_comfort"`). À toujours donner : c’est ce qui fait apparaître la brique « reliée » à ce lieu dans les réglages de Hestia Weather.
+- `language` : la langue dans laquelle la brique lit `summary`. Elle est calculée avec chaque recalcul tant que l’écoute dure. À ne donner que si la brique lit `summary`.
 
 `update` doit être court : il est appelé à chaque recalcul. Une brique relit ensuite ce dont elle a besoin, et compare sans `at` (voir plus haut) pour ne pas se recalculer pour rien.
 

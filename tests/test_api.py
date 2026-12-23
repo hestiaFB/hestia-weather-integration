@@ -107,6 +107,30 @@ def test_the_sky_now_for_hestia_comfort():
     assert api.sky_now()["cloud_coverage"] is None
 
 
+def test_the_banner_is_published_as_the_card_words_it():
+    at = datetime(2026, 12, 23, 18, tzinfo=timezone.utc)
+    e = entry("e1", "Maison", Settings(weather_entity="weather.home"))
+    api = HestiaWeatherApi(hass_with(e))
+    api.hass.config = SimpleNamespace(language="fr")
+    e.runtime_data.data = None  # before the first calculation
+    assert api.summary() is None
+    view = {"location": "Le Village", "now": {"condition": "clear-night", "label": "Nuit claire", "icon": "mdi:weather-night", "temperature": 7.4},
+            "season": {"info": {"icon": "mdi:snowflake"}, "news": "C’est l’hiver", "tip": ""}, "bulletin": {"summary": "Nuit calme."},
+            "days": [{"today": True, "low": 3.0, "high": 12.0}, {"today": False, "low": 1.0, "high": 9.0}]}
+    e.runtime_data.data = SimpleNamespace(computed=at)
+    e.runtime_data.view_for = lambda language: {"fr": view}.get(language)
+    assert api.summary() == {"entry_id": "e1", "location": "Le Village", "condition": "clear-night", "label": "Nuit claire",
+                             "icon": "mdi:weather-night", "temperature": 7.4, "low": 3.0, "high": 12.0, "bulletin": "Nuit calme.",
+                             "season": {"label": "C’est l’hiver", "icon": "mdi:snowflake"}, "at": "2026-12-23T18:00:00+00:00"}
+    assert api.summary(language="de") is None  # nobody follows it: not computed yet
+    # Nothing invented: no thermometer, no forecast, no new season.
+    bare_view = {"location": "", "now": {"condition": "unknown", "label": "Temps inconnu", "icon": "mdi:help"}, "season": {"info": {"icon": "mdi:snowflake"}, "tip": ""}}
+    e.runtime_data.view_for = lambda language: bare_view
+    bare = api.summary()
+    assert bare["location"] == "Maison"
+    assert [bare[k] for k in ("temperature", "low", "high", "bulletin", "season")] == [None] * 5
+
+
 def test_pollen_is_published_on_one_scale_whatever_the_source():
     """Hestia Confort asks it, to air short and early for a household that says it is allergic (29 October 2026)."""
     from engine.catalogue import Item

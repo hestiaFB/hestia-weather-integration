@@ -13,6 +13,7 @@ except ImportError:
     raise unittest.SkipTest('Home Assistant is not installed')
 
 from custom_components.hestia_weather import coordinator as module
+from custom_components.hestia_weather.api import HestiaWeatherApi
 from custom_components.hestia_weather.coordinator import HestiaWeatherCoordinator
 
 
@@ -86,6 +87,22 @@ class CalculationTests(unittest.IsolatedAsyncioTestCase):
         await self.hass.async_block_till_done()
         self.assertTrue(heard and heard[-1] is not None)
         self.assertNotEqual(heard[-1]['dateLabel'], self.coordinator.view_for('fr')['dateLabel'])
+
+    async def test_a_brick_reads_the_banner_in_its_language_while_it_listens(self):
+        entry = self.coordinator.config_entry
+        entry._async_set_state(self.hass, ConfigEntryState.LOADED, None)
+        entry.runtime_data = self.coordinator
+        api, heard = HestiaWeatherApi(self.hass), []
+        self.coordinator.data = await self.coordinator._async_update_data()
+        french = api.summary(language='fr')
+        self.assertEqual((french['location'], french['condition'], french['temperature']), ('Maison', 'rainy', 12))
+        self.assertIsNone(api.summary(language='en'))
+        stop = api.add_listener(None, lambda: heard.append(api.summary(language='en')), brick='hestia_keeper', language='en')
+        await self.hass.async_block_till_done()
+        self.assertTrue(heard and heard[-1] is not None)
+        self.assertNotEqual(heard[-1]['label'], french['label'])
+        stop()
+        self.assertEqual((await self.coordinator._async_update_data()).views, {})
 
     async def test_a_card_that_asks_for_it_receives_only_the_parts_that_changed(self):
         from types import SimpleNamespace
