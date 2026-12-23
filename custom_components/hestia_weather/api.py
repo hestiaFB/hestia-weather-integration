@@ -103,7 +103,8 @@ class HestiaWeatherApi:
     def sky_now(self, entry_id: str | None = None) -> dict[str, Any] | None:
         """The sky as Hestia Weather sees it now: `condition` (Home Assistant's words, « sunny », « cloudy »…, the one
         the weather entity shows), `observed` when the station saw it rather than the forecast said it, `cloud_coverage`
-        in % when the weather service gives it, `at` the last calculation. Hestia Comfort weighs with it the sun the
+        in % when the weather service gives it, `at` the last calculation. `detail`: the nuance the card draws inside that
+        condition (« drizzle », « veil », « freezing-fog »…, engine/nuances.py), empty when nothing sets this sky apart. Hestia Comfort weighs with it the sun the
         hourly forecast promises: on 20 November afternoon it promised « sunny » under a grey sky. None before the first
         calculation or without a place."""
         entry = self._entry(entry_id)
@@ -116,7 +117,9 @@ class HestiaWeatherApi:
         if bulletin is not None:
             value = bulletin.attributes.get("cloud_coverage")
             cover = float(value) if isinstance(value, (int, float)) and 0 <= value <= 100 else None
-        return {"entry_id": entry.entry_id, "condition": local.condition, "observed": bool(local.observed), "cloud_coverage": cover,
+        now = (getattr(data, "view", None) or {}).get("now") or {}
+        detail = now.get("detail") or "" if now.get("condition") == local.condition else ""
+        return {"entry_id": entry.entry_id, "condition": local.condition, "detail": detail, "observed": bool(local.observed), "cloud_coverage": cover,
                 "at": data.computed.isoformat() if getattr(data, "computed", None) else None}
 
     def summary(self, entry_id: str | None = None, language: str | None = None) -> dict[str, Any] | None:

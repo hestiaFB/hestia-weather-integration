@@ -1,3 +1,8 @@
+## 4.7.0 — Un vrai ciel voilé
+
+- **Le ciel voilé est redessiné** : les trois petits filets blancs, qui faisaient penser à de la brume, laissent la place à un grand voile presque transparent sur tout le ciel, avec un halo autour du soleil ou de la lune.
+- **Pour le Veilleur malgré lui** : Hestia Weather lui donne les nuances du temps qu'elle dessine déjà (bruine, verglas, quelques flocons ou forte neige, brume, bancs de brouillard, brouillard givrant, ciel voilé…).
+
 ## 4.6.0 — Le bandeau partagé avec le Veilleur
 
 - **Pour le Veilleur malgré lui** : Hestia Weather peut lui donner les infos du bandeau de la carte complète (le temps, la température, la mini et la maxi du jour, le bulletin, la nouvelle saison), en français, en anglais ou en allemand. Rien ne change sur vos cartes.
