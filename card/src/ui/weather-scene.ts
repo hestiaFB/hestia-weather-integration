@@ -153,7 +153,6 @@ export class HestiaWeatherScene extends LitElement implements SceneProps {
     @container (max-width:650px){.cl>div{--z0:var(--nw-zone,0%);--zn:var(--nw-zone-n,0)}}
     .cl.bare>div{--hh:0px}
     .cloud,.scud{aspect-ratio:180/124;overflow:visible}.cloud{animation:drift 28s ease-in-out infinite alternate}.scud{left:0;opacity:.92;animation:scud 10s linear infinite}
-    .cirrus{height:14px;border-radius:50%;background:radial-gradient(ellipse 50% 50% at 50% 50%,rgba(255,255,255,.75),rgba(255,255,255,0) 100%);transform:rotate(-6deg);animation:drift 30s ease-in-out infinite alternate}
     .ceiling{left:0;right:0;top:0;height:60%;background:linear-gradient(180deg,rgba(20,22,26,.42),rgba(20,22,26,0))}.ceiling.dark{height:78%;background:linear-gradient(180deg,rgba(12,13,17,.7),rgba(12,13,17,.28) 55%,rgba(12,13,17,0))}
     .bolt{bottom:calc(var(--gh) + var(--hh) * .45);aspect-ratio:120/220;transform:translateX(-50%);opacity:0;animation:none 12s linear infinite;overflow:visible}
     .bolt path{fill:none;stroke-linecap:round;stroke-linejoin:round}.bolt .aura{stroke:#9cc8ff;stroke-width:16;stroke-opacity:.18}.bolt .halo{stroke:#dcecff;stroke-width:6.5;stroke-opacity:.5}.bolt .core{stroke:#fff;stroke-width:2.6}

@@ -75,7 +75,7 @@ Hestia Weather publie pour les autres briques (Hestia Confort, Hestia Énergie, 
 | `station_shade(entry_id)` | L’ombre portée sur le capteur de soleil de la station, selon la position du soleil. |
 | `station_trust(entry_id)` | Jusqu’où chaque mesure de la station est fiable, et ce qui est retenu en ce moment. |
 | `hourly(entry_id)` | Les prévisions heure par heure. |
-| `sky_now(entry_id)` | Le ciel de maintenant, tel que l’affiche l’entité météo : `condition`, `observed` (vu par la station plutôt que prévu), `cloud_coverage` en % quand le service météo la donne. Confort s’en sert pour ne pas annoncer de grand soleil sous un ciel gris. |
+| `sky_now(entry_id)` | Le ciel de maintenant, tel que l’affiche l’entité météo : `condition`, `detail` (sa nuance, voir plus bas), `observed` (vu par la station plutôt que prévu), `cloud_coverage` en % quand le service météo la donne. Confort s’en sert pour ne pas annoncer de grand soleil sous un ciel gris. |
 | `summary(entry_id, language=None)` | Ce que dit le bandeau de la carte complète, déjà rédigé : lieu, temps, température, mini et maxi, bulletin, nouvelle saison. |
 | `air(entry_id)` | La qualité de l’air du jour. |
 | `pollen(entry_id)` | Les pollens du jour et du lendemain. |
@@ -225,6 +225,23 @@ Les degrés-jours d’un jour (`day` : une `date`, ou un `datetime` dont seule l
 - `source` : « prevision » pour aujourd’hui et les jours suivants (la prévision, comme les capteurs) ; « station » pour un jour passé (la température de la station dans ses statistiques longues, aussi loin qu’elles remontent).
 
 `None` sans lieu, au-delà des prévisions, pour un jour passé sans capteur de température ou avec moins de 20 heures mesurées : jamais une valeur inventée. C’est une coroutine, car le passé est lu dans le Recorder. Lue par Hestia Énergie.
+
+#### `sky_now(entry_id=None) -> dict | None` : la nuance du ciel
+
+`detail` précise `condition`, comme le dessin de la carte. C’est un code, le même dans toutes les langues ; il est vide quand il n’y a rien à préciser. Il vient de la description de Météo-France quand elle est là, sinon de la pluie et de la température. Une brique ignore un code qu’elle ne connaît pas.
+
+| `condition` | `detail` |
+| --- | --- |
+| `partlycloudy` | `few` (peu nuageux), `veil` (ciel voilé) |
+| `cloudy` | `overcast` (couvert) |
+| `fog` | `mist` (brume), `patches` (bancs de brouillard), `dense`, `freezing-fog` (givrant) |
+| `rainy` | `drizzle` (bruine), `showers-light` (rares averses), `showers` (averses) |
+| `snowy` | `flurries` (quelques flocons), `snow-showers` (averses), `heavy-snow` (forte neige) |
+| `snowy-rainy` | `freezing-rain` (pluie verglaçante), `sleet-showers` (averses de pluie et neige) |
+| `lightning` | `storm-risk` (seulement un risque d’orages), `storm-hail` (avec grêle) |
+| `lightning-rainy` | `storm-showers` (averses orageuses) |
+
+La neige restée au sol n’y est pas : aucune source de Hestia Weather ne la mesure.
 
 #### `summary(entry_id=None, language=None) -> dict | None`
 

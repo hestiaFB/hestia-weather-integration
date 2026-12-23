@@ -48,7 +48,7 @@ export function read(p:SceneProps):Sky {const c=p.condition,d=p.detail||'',o={c,
  [o.cover,o.dark]=WX[d]||WX[c]||[0,0];o.closed=o.heavy||(o.bolts&&d!=='storm-showers')||o.hail||d==='overcast';
  o.open=['sunny','clear-night','partlycloudy','windy','unknown'].includes(c)||o.showers||o.distant||d==='mist'||d==='patches';
  o.windy=['windy','windy-variant'].includes(c)||p.wind>=40||p.gust>=70;o.breeze=!o.windy&&(p.wind>=25||p.gust>=45);o.gale=Math.max(p.gust,p.wind*1.6)>=100;o.lean=o.windy?(o.gale?.16:.1):o.breeze?.035:0;
- o.clouded=!o.fog&&!['sunny','clear-night','unknown','exceptional'].includes(c);
+ o.clouded=!o.fog&&d!=='veil'&&!['sunny','clear-night','unknown','exceptional'].includes(c);
  o.grey=o.closed||o.rain||o.snow||(o.clouded&&c!=='partlycloudy'&&c!=='windy');
  o.sc=p.snowCover?1:c==='snowy'&&d!=='flurries'?(d==='heavy-snow'?.95:.8):d==='freezing-fog'?.4:0;
  o.fogK=o.fog?({mist:.22,patches:.12,dense:.95,'freezing-fog':.68} as Record<string,number>)[d]??.62:c==='snowy'?(d==='heavy-snow'?.4:.16):o.heavy?.22:0;

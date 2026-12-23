@@ -102,9 +102,22 @@ def test_the_sky_now_for_hestia_comfort():
     assert api.sky_now() is None
     e.runtime_data.data = SimpleNamespace(local=SimpleNamespace(condition="cloudy", observed=False), computed=at)
     api.hass.states = SimpleNamespace(get=lambda entity_id: SimpleNamespace(state="cloudy", attributes={"cloud_coverage": 85}))
-    assert api.sky_now() == {"entry_id": "e1", "condition": "cloudy", "observed": False, "cloud_coverage": 85.0, "at": "2026-11-20T12:15:00+00:00"}
+    assert api.sky_now() == {"entry_id": "e1", "condition": "cloudy", "detail": "", "observed": False, "cloud_coverage": 85.0, "at": "2026-11-20T12:15:00+00:00"}
     api.hass.states = SimpleNamespace(get=lambda entity_id: None)  # the weather service gone: the condition stays
     assert api.sky_now()["cloud_coverage"] is None
+
+
+def test_the_sky_now_carries_the_nuance_the_card_draws():
+    e = entry("e1", "Maison", Settings(weather_entity="weather.home"))
+    api = HestiaWeatherApi(hass_with(e))
+    api.hass.states = SimpleNamespace(get=lambda entity_id: None)
+    seen = lambda now: SimpleNamespace(local=SimpleNamespace(condition="partlycloudy", observed=False), view={"now": now}, computed=None)
+    e.runtime_data.data = seen({"condition": "partlycloudy", "detail": "veil"})
+    assert api.sky_now()["detail"] == "veil"
+    e.runtime_data.data = seen({"condition": "partlycloudy"})
+    assert api.sky_now()["detail"] == ""
+    e.runtime_data.data = seen({"condition": "rainy", "detail": "drizzle"})  # a nuance of another sky than the one given
+    assert api.sky_now()["detail"] == ""
 
 
 def test_the_banner_is_published_as_the_card_words_it():
