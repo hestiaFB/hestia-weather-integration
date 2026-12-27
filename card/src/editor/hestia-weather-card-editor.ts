@@ -8,12 +8,12 @@ import { findStations } from '../views/rivers';
 
 /** The card's editor: which place, then how to show it. The sources are set in the integration. */
 const defaults: Partial<WeatherCardConfig> = { format: 'full', show_synthesis: true, show_bulletin: true, show_today: true, show_predictions: true,
-  collapse_today: false, collapse_predictions: false, smart_brief: true, weather_animations: true, weather_animation_quality: 'standard', decor: 'sky',
+  collapse_today: false, collapse_predictions: false, smart_brief: true, weather_animations: true, weather_animation_quality: 'standard', couleurs: 'normales', decor: 'sky',
   show_atmo_details: true, show_atmo_tomorrow: true, glass_effect: true, tile_blocks: ['bulletin', 'events'], forecast_tab: 'hours', pressure_span: '6h', wind_span: '6h', rain_span: '7d', clock: 'none', now_frame: 'opaque',
   records_period: 'both', records_source: 'station', records_layout: 'list', mini_values: ['temperature'], mini_alerts: 'official', mini_temperature: 'right', mini_words: true, mini_alternate: true, hidden_alerts: [], temperature_span: '6h', river_span: '2d', show_title: true };
 export const labels: Partial<Record<keyof WeatherCardConfig, string>> = {
   entry_id: fr('Lieu'), format: fr('Format'),
-  weather_animations: fr('Ciel animé et halos'), weather_animation_quality: fr('Qualité des animations'), glass_effect: fr('Effet verre dépoli'),
+  weather_animations: fr('Ciel animé et halos'), weather_animation_quality: fr('Qualité des animations'), glass_effect: fr('Effet verre dépoli'), couleurs: fr('Couleurs'),
   tile_open: fr('Dépliée au chargement'), decor: fr('Décor'), decor_sky_only: fr('Masquer le décor'), decor_smoke_entity: fr('Poêle ou chauffage (fumée)'), decor_lights_entity: fr('Lumières de la maison (fenêtres)'),
   show_synthesis: fr('Bandeau (synthèse et météo du moment)'), show_bulletin: fr('Bulletin du jour'), smart_brief: fr('Alertes et événements'),
   show_today: fr('Section Aujourd’hui'), collapse_today: fr('Aujourd’hui replié au départ'),
@@ -36,6 +36,7 @@ const helpers: Partial<Record<keyof WeatherCardConfig, string>> = {
   decor_smoke_entity: fr('Allumé, de la fumée sort de la cheminée. Facultatif.'),
   decor_lights_entity: fr('Les fenêtres s’allument avec elles. Sans elles, du crépuscule au coucher.'),
   glass_effect: fr('Le flou demande beaucoup de ressources : à couper sur un appareil lent. Coupé, le verre devient plus opaque.'),
+  couleurs: fr('Tamisées : des couleurs plus discrètes, dans la carte et dans le ciel. Les vigilances restent vives.'),
   smart_brief: fr('La vigilance, l’alerte mesurée chez vous et la frise des événements. Coupé, la frise ne montre que le ciel prévu.'),
   weather_path: fr('Le chemin de la page, par exemple /meteo ou /lovelace/meteo.'),
   tile_blocks: fr('Cochez ce qui s’affiche quand la tuile est dépliée, et faites glisser pour changer l’ordre.'),
@@ -192,9 +193,12 @@ export class HestiaWeatherCardEditor extends LitElement {
     const presses = piece ? [group(t('Fonctionnalités'), 'mdi:tune-variant', path)] : [];
     const place = this.entries && this.entries.length > 1
       ? [{ name: 'entry_id', selector: { select: { options: this.entries.map(e => ({ value: e.entry_id, label: e.title })) } } }] : [];
+    const colours = { name: 'couleurs', required: true, selector: { select: { mode: 'dropdown', options: [{ value: 'normales', label: t('Normales') }, { value: 'tamisees', label: t('Tamisées') }] } } };
+    // The cards without a sky have this single choice of look.
+    const display = group(t('Affichage'), 'mdi:palette-outline', [colours]);
     const look = group(t('Visuel et performance'), 'mdi:palette-outline', [...toggles('weather_animations'),
       { name: 'weather_animation_quality', required: true, selector: { select: { mode: 'dropdown', options: [{ value: 'standard', label: t('Standard') }, { value: 'low', label: t('Allégée') }] } } },
-      ...toggles('glass_effect'),
+      ...toggles('glass_effect'), colours,
       { name: 'decor', required: true, selector: { select: { mode: 'dropdown', options: [['sky', t('Ciel seul')], ['countryside', t('Maison de campagne')], ['village', t('Village')],
         ['city', t('Ville')], ['apartment', t('Appartement')], ['mountain', t('Montagne')], ['seaside', t('Bord de mer')]].map(([value, label]) => ({ value, label })) } } },
       ...(this.config?.decor && this.config.decor !== 'sky' ? [{ name: 'decor_sky_only', selector: { boolean: {} } }, { name: 'decor_smoke_entity', selector: { entity: { filter: SMOKE } } }, { name: 'decor_lights_entity', selector: { entity: { filter: LIGHTS } } }] : [])], true);
@@ -203,7 +207,7 @@ export class HestiaWeatherCardEditor extends LitElement {
       options: options.map(([value, label]) => ({ value, label })) } } });
     // The tile unfolds on a tap and opens the full card on a long press: its own options.
     const kind = this.config?.format;
-    if (kind === 'alert') return [...place, ...format, group(t('Contenu'), 'mdi:view-list-outline', [hide], true), group(t('Fonctionnalités'), 'mdi:tune-variant', path, true)];
+    if (kind === 'alert') return [...place, ...format, group(t('Contenu'), 'mdi:view-list-outline', [hide], true), display, group(t('Fonctionnalités'), 'mdi:tune-variant', path, true)];
     // The Mini: the values of its line, in their order, and which alerts it shows (issue #22).
     if (kind === 'mini') return [...place, ...format, group(t('Contenu'), 'mdi:view-list-outline', [
       { name: 'mini_values', selector: { select: { multiple: true, reorder: true, mode: 'list', options: ([['temperature', t('Température')], ['feel', t('Ressenti')],
@@ -211,12 +215,12 @@ export class HestiaWeatherCardEditor extends LitElement {
         .map(([value, label]) => ({ value, label })) } } },
       choice('mini_temperature', [['right', t('À droite, en fin de ligne')], ['left', t('À gauche, après le rond')]]), ...toggles('mini_words', 'mini_alternate'),
       choice('mini_alerts', [['official', t('Vigilances officielles')], ['all', t('Toutes les alertes')], ['none', t('Aucune')]]),
-      ...(this.config?.mini_alerts === 'none' ? [] : [hide])], true),
+      ...(this.config?.mini_alerts === 'none' ? [] : [hide])], true), display,
       group(t('Fonctionnalités'), 'mdi:tune-variant', path)];
     // The cards on their own: what each shows, then its own settings.
     const parts = (options: Array<[string, string]>, reorder = false) => ({ name: 'card_blocks', selector: { select: { multiple: true, reorder, mode: 'list',
       options: options.map(([value, label]) => ({ value, label })) } } });
-    const content = (list: unknown, ...more: unknown[]) => [...place, ...format, group(t('Contenu'), 'mdi:view-list-outline', [list, ...more, ...toggles('show_title')], true), ...presses];
+    const content = (list: unknown, ...more: unknown[]) => [...place, ...format, group(t('Contenu'), 'mdi:view-list-outline', [list, ...more, ...toggles('show_title')], true), display, ...presses];
     const shown = this.config ? cardBlocks(this.config) : [];
     if (kind === 'comfort') return content(parts([['feel', t('Le ressenti et son explication')], ['gauge', t('La jauge de −5 à 45 °C')],
       ['factors', t('Ce qui le fait varier (humidité, vent, soleil)')], ['extras', t('Pastilles (humidité, rosée, soleil…)')]]));
@@ -249,11 +253,11 @@ export class HestiaWeatherCardEditor extends LitElement {
     if (kind === 'forecast') return content(parts([['hours', t('Les 18 prochaines heures')], ['days', t('Les 7 prochains jours')]]),
       ...(shown.includes('hours') && shown.includes('days') ? [tab] : []));
     // The timeline alone: nothing to choose, its sky and its points are the banner's.
-    if (kind === 'events') return [...place, ...format, group(t('Contenu'), 'mdi:view-list-outline', [hide], true), ...presses];
+    if (kind === 'events') return [...place, ...format, group(t('Contenu'), 'mdi:view-list-outline', [hide], true), display, ...presses];
     if (kind === 'records') return [...place, ...format, group(t('Contenu'), 'mdi:view-list-outline', [
       choice('records_period', [['month', t('Ce mois')], ['year', t('Cette année')], ['all', t('Depuis toujours')], ['both', t('Les deux')]]),
       choice('records_source', [['station', t('Votre station')], ['lieu', t('Le lieu (depuis 1940)')], ['both', t('Les deux')]]),
-      choice('records_layout', [['list', t('Liste')], ['cases', t('Cases')]]), ...toggles('show_title')], true), ...presses];
+      choice('records_layout', [['list', t('Liste')], ['cases', t('Cases')]]), ...toggles('show_title')], true), display, ...presses];
     if (this.small) return [...place, ...format, look,
       group(t('Contenu'), 'mdi:view-list-outline', [{ name: 'tile_open', selector: { boolean: {} } }, hide, blocks, ...((this.config?.tile_blocks ?? []).includes('forecast') ? [tab] : [])], true),
       group(t('Fonctionnalités'), 'mdi:tune-variant', path)];

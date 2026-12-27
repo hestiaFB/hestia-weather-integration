@@ -123,6 +123,7 @@ Tout se règle dans l’éditeur de la carte, rangé en blocs : le lieu et le fo
 | Visuel et performance | `decor_lights_entity`, `decor_smoke_entity` | — | Les lumières que suivent les fenêtres (sinon, allumées du crépuscule au coucher) ; le poêle ou le chauffage qui fait fumer la cheminée |
 | Visuel et performance | `weather_animation_quality` | `standard` | `low` : moins de gouttes, de flocons et de nuages (choisi d’office sur écran tactile pour la tuile) |
 | Visuel et performance | `glass_effect` | `true` | Effet verre dépoli sur le ciel. Le flou est ce qui coûte le plus : à couper sur un appareil lent |
+| Visuel et performance (Affichage sur les cartes sans ciel) | `couleurs` | — | `tamisees` : des couleurs plus discrètes, dans la carte et dans le ciel. Les vigilances restent vives. Sans elle, les couleurs normales |
 | Bandeau | `show_synthesis` | `true` | Complète : afficher le bandeau |
 | Bandeau | `show_bulletin` | `true` | Afficher le bulletin du jour |
 | Bandeau | `smart_brief` | `true` | Complète : afficher la vigilance, l’alerte mesurée et les événements (sinon, la frise ne montre que le ciel prévu) |

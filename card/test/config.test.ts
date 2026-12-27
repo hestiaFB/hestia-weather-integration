@@ -3,6 +3,13 @@ import { BLOCK_ORDERS, cardBlocks, cleanConfig, placeChecked } from '../src/conf
 import type { WeatherCardConfig } from '../src/types';
 
 const base: WeatherCardConfig = { type:'custom:hestia-weather-card',weather_entity:'weather.city' };
+describe('The colours', () => {
+  it('writes only the muted ones in the dashboard: the normal colours are the default', () => {
+    const base: WeatherCardConfig = { type: 'custom:hestia-weather-card' };
+    expect(cleanConfig({ ...base, couleurs: 'tamisees' })).toEqual({ ...base, couleurs: 'tamisees' });
+    expect(cleanConfig({ ...base, couleurs: 'normales' })).toEqual(base);
+  });
+});
 describe('Legacy display migration',()=>{
   it('removes compact and preserves hidden forecasts without mutating input',()=>{
     const legacy={...base,mode:'compact'};

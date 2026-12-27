@@ -18,6 +18,8 @@ export interface HomeAssistant {
   states: Record<string, HassEntity>;
   entities?: Record<string, HassEntityEntry>;
   language: string;
+  /** Whether Home Assistant shows its dark theme. */
+  themes?: { darkMode?: boolean };
   locale: { language: string };
   connection?: HassConnection;
   callWS<T>(message: Record<string, unknown>): Promise<T>;
@@ -119,6 +121,8 @@ export interface WeatherCardConfig {
   weather_animations?: boolean;
   /** Frosted glass over the sky (blur). Off, the glass is plain and more opaque: lighter for slow devices. */
   glass_effect?: boolean;
+  /** « Couleurs tamisées »: the same meanings with less colour, the sky included. Left out for the normal colours. */
+  couleurs?: 'normales' | 'tamisees';
   weather_animation_quality?: 'low' | 'standard';
   /** The tile opens unfolded when the dashboard loads (then folds and unfolds as usual). Was the « intermediate » format. */
   tile_open?: boolean;

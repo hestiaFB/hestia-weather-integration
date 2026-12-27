@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { span } from '../src/ui/scene/draw';
+import { span, tame } from '../src/ui/scene/draw';
 import { palette, read, type SceneProps } from '../src/ui/scene/light';
 import { cloudInk, clouding, moving, picture, twinkling } from '../src/ui/scene/sky';
 
@@ -67,6 +67,15 @@ describe('The sky and its places', () => {
       expect([on.lit, off.lit, off.lamp]).toEqual([true, false, false]);
     }
     expect(read({ ...base, hour: 21, sunset: 19, lights: 'off' })).toMatchObject({ town: true, street: true, lit: false });
+  });
+  it('makes every colour of a drawing quieter for the muted colours, and nothing else', () => {
+    expect(tame('<g fill="#ff0000" stroke="#fff"/><use href="#hs1c0"/>', true)).toBe('<g fill="#9c0d0d" stroke="#cccccc"/><use href="#hs1c0"/>');
+    const spread = (text: string) => [...text.matchAll(/#([0-9a-f]{6})\b/g)].reduce((sum, m) => { const c = [0, 2, 4].map(i => parseInt(m[1].slice(i, i + 2), 16)); return sum + Math.max(...c) - Math.min(...c); }, 0);
+    for (const place of PLACES) for (const dark of [true, false]) {
+      const { all } = draw({ place, season: 'autumn' }), quiet = tame(all, dark);
+      expect(quiet.replace(/#[0-9a-f]{3,6}\b/g, '')).toBe(all.replace(/#[0-9a-f]{3,6}\b/g, ''));
+      expect(spread(quiet), place).toBeLessThan(spread(all) * .8);
+    }
   });
   it('is lighter in low quality', () => {
     for (const [condition, part] of [['pouring', 'class="d"'], ['snowy', 'class="s"']] as const)

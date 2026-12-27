@@ -19,6 +19,9 @@ export const mix=(a:string,b:string,t:number)=>{if(t<=0)return a;if(t>=1)return 
 export const mul=(a:string,m:number[])=>toHex(hx(a).map((v,i)=>v*m[i]));
 export const desat=(a:string,t:number)=>{const c=hx(a),l=.213*c[0]+.715*c[1]+.072*c[2];return toHex(c.map(v=>v+(l-v)*t));};
 export const resample=(a:string[],n:number)=>Array.from({length:n},(_,i)=>{const p=i/(n-1)*(a.length-1),k=Math.min(a.length-2,Math.floor(p));return mix(a[k],a[k+1],p-k);});
+/** « Couleurs tamisées »: every colour of a drawing made quieter, as saturate() then brightness() would, but worked out once instead of filtered at each frame. */
+export const tame=(drawing:string,dark:boolean)=>{const [keep,light]=dark?[.7,.8]:[.72,.97];
+  return drawing.replace(/#([0-9a-f]{6}|[0-9a-f]{3})\b/g,(c,h:string)=>mul(desat(h.length===3?'#'+[...h].map(v=>v+v).join(''):c,1-keep),[light,light,light]));};
 /** Two sets of colours, one melting into the other. */
 export function blend<T>(a:T,b:T,t:number):T {
   if(typeof a==='string') return (typeof b==='string'?mix(a,b,t):a) as T;

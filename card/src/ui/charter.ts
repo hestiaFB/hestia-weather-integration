@@ -44,17 +44,22 @@ export const tokens = css`
     --nw-fs-label: 11px; --nw-fs-small: 12px; --nw-fs-text: 14px; --nw-fs-title: 17px; --nw-fs-case: 21px; --nw-fs-value: 34px; --nw-fs-temp: 58px;
     --nw-label-spacing: .6px;
 
-    /* Meaning colours, « Aube » palette: OKLCH, same lightness and chroma, only the hue changes, so they always match.
+    /* Meaning colours, the shared charter's « Crépuscule » palette (hestia-ecosysteme/charte, same values): OKLCH, so they always match.
+       « Couleurs tamisées » comes from the charter itself, through the card's couleurs and theme attributes. The vigilance levels never change.
        Pastel for surfaces; text in these colours uses the ink mix below, darker on light themes, lighter on dark ones. */
-    --nw-rain: var(--hestia-rain-color, oklch(.8 .07 190));
-    --nw-wind: var(--hestia-wind-color, oklch(.79 .075 280));
-    --nw-heat: var(--hestia-heat-color, oklch(.83 .085 42));
-    --nw-cold: var(--hestia-cold-color, oklch(.85 .05 220));
-    --nw-calm: var(--hestia-calm-color, oklch(.83 .075 150));
-    --nw-pressure: var(--hestia-pressure-color, oklch(.78 .07 315));
+    --nw-rain: var(--hestia-rain-color, oklch(.8 .08 205));
+    --nw-wind: var(--hestia-wind-color, oklch(.78 .085 290));
+    --nw-heat: var(--hestia-heat-color, oklch(.8 .11 50));
+    --nw-cold: var(--hestia-cold-color, oklch(.8 .085 248));
+    --nw-calm: var(--hestia-calm-color, oklch(.84 .095 165));
+    --nw-pressure: var(--hestia-pressure-color, oklch(.77 .085 325));
     --nw-level1: var(--hestia-level1-color, oklch(.88 .1 96));
     --nw-level2: var(--hestia-level2-color, oklch(.81 .105 64));
     --nw-level3: var(--hestia-level3-color, oklch(.74 .115 18));
+    /* Two shades of measures that look like a vigilance level without being one: the warm end of the temperatures, the sun's course.
+       With « Couleurs tamisées » they follow the charter's quieter tones (below); the levels stay vivid. */
+    --nw-warm: var(--nw-level2);
+    --nw-sun: var(--nw-level1);
     /* How much of the meaning colour goes into a coloured text: 34 % keeps even the light yellow readable (contrast 4.5:1) on its tinted pill. */
     --nw-ink: 34%;
 
@@ -62,6 +67,7 @@ export const tokens = css`
     --nw-ease: cubic-bezier(.2, .8, .2, 1);
     --nw-expand: .45s;
   }
+  :host([couleurs="tamisees"]) { --nw-warm: var(--nw-act); --nw-sun: var(--nw-watch); }
 `;
 
 /** The pieces every view is made of. */
@@ -83,7 +89,8 @@ export const pieces = css`
   .nw-badge { display:inline-flex; align-items:center; font-size:var(--nw-fs-small); line-height:18px; font-weight:500; white-space:nowrap;
     padding:3px 10px; border-radius:var(--nw-radius-pill); border:1px solid var(--nw-line); background:color-mix(in srgb, var(--nw-bg) 70%, transparent); color:var(--nw-fg);
     max-width:100%; overflow:hidden; text-overflow:ellipsis; box-sizing:border-box; }
-  /* Info pill: tinted background, icon and text in the colour, value in bold. */
+  /* Info pill: tinted background, icon and text in the colour, value in bold. Its tint stays at 24 % on a dark theme too: with the charter's 48 %
+     (--nw-chip-tint) and its more coloured text, the contrast falls to 3.1. */
   .nw-chip { display:inline-flex; align-items:center; gap:5px; padding:3px 10px; border-radius:var(--nw-radius-pill); font-size:var(--nw-fs-small); line-height:18px; font-weight:600;
     white-space:nowrap; border:1px solid transparent; background:color-mix(in oklab, var(--c) 24%, transparent); color:color-mix(in oklab, var(--c) var(--nw-ink), var(--nw-fg)); }
   .nw-chip ha-icon { --mdc-icon-size:14px; } .nw-chip b { font-weight:700; }

@@ -153,7 +153,7 @@ export const forecastStyles = css`
   .wk .rain ha-icon { --mdc-icon-size:13px; }
   .wk .track { position:relative; height:6px; border-radius:9px; background:color-mix(in srgb, var(--nw-fg) 6%, transparent); }
   .wk .track > i { position:absolute; top:0; bottom:0; border-radius:9px;
-    background-image:linear-gradient(90deg, var(--nw-cold), var(--nw-calm) 45%, var(--nw-level2) 75%, var(--nw-heat)); background-repeat:no-repeat; }
+    background-image:linear-gradient(90deg, var(--nw-cold), var(--nw-calm) 45%, var(--nw-warm) 75%, var(--nw-heat)); background-repeat:no-repeat; }
   .wk .track b { position:absolute; top:50%; width:10px; height:10px; margin:-5px 0 0 -5px; box-sizing:border-box; border-radius:50%; background:var(--nw-bg); box-shadow:0 0 0 2px var(--nw-fg); }
   .wk .dx { padding:0 2px 10px; }
   .wk .dx p { margin:6px 0 0; font-size:var(--nw-fs-small); color:var(--nw-fg2); }
