@@ -60,7 +60,7 @@ export function sunPanel(a: AstroView, parts?: Set<string>): TemplateResult {
   return html`<section class="nw-panel sun-panel" aria-label=${t('Soleil et lune')}>${panelHead('mdi:weather-sunset-up', 'level1', t('Soleil et lune'), t('Calculé pour votre lieu'))}
     ${has('path') && a.sunPath.length ? html`<div class="sky-path" role="img" aria-label=${t('La course du soleil et de la lune aujourd’hui')}>
         <svg viewBox="0 0 240 100" preserveAspectRatio="none" aria-hidden="true">
-          <defs><linearGradient id="nw-sun-day" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--nw-level1)" stop-opacity=".5"/><stop offset=".5" stop-color="var(--nw-level1)" stop-opacity="0"/></linearGradient>
+          <defs><linearGradient id="nw-sun-day" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--nw-sun)" stop-opacity=".5"/><stop offset=".5" stop-color="var(--nw-sun)" stop-opacity="0"/></linearGradient>
             <clipPath id="nw-sun-above"><rect x="0" y="0" width="240" height="50"/></clipPath><clipPath id="nw-sun-below"><rect x="0" y="50" width="240" height="50"/></clipPath></defs>
           <path class="day-fill" clip-path="url(#nw-sun-above)" d=${`${sunLine}L240 50L0 50Z`}/>
           <path class="moon-path" clip-path="url(#nw-sun-above)" d=${line(a.moonPath)}/>
@@ -89,12 +89,13 @@ export const sunStyles = css`
   .sky-path svg, .sky-path .over { position:absolute; left:0; right:0; top:0; height:108px; width:100%; }
   .sky-path .horizon { stroke:var(--nw-line); stroke-width:1; vector-effect:non-scaling-stroke; }
   .sky-path .day-fill { fill:url(#nw-sun-day); }
-  .sky-path .sun-path { fill:none; stroke:color-mix(in oklab, var(--nw-level1) 75%, var(--nw-fg)); stroke-width:2; stroke-linecap:round; vector-effect:non-scaling-stroke; }
+  .sky-path .sun-path { fill:none; stroke:color-mix(in oklab, var(--nw-sun) 75%, var(--nw-fg)); stroke-width:2; stroke-linecap:round; vector-effect:non-scaling-stroke; }
   .sky-path .sun-path.below { stroke:var(--nw-fg2); stroke-opacity:.5; stroke-dasharray:2 4; }
   .sky-path .moon-path { fill:none; stroke:var(--nw-fg2); stroke-opacity:.6; stroke-width:1.2; stroke-dasharray:1 3; stroke-linecap:round; vector-effect:non-scaling-stroke; }
   .sky-path .now-line { stroke:var(--nw-fg); stroke-opacity:.22; stroke-dasharray:2 3; vector-effect:non-scaling-stroke; }
   .sky-path .dot { position:absolute; transform:translate(-50%, -50%); border-radius:50%; }
   .sky-path .sun-dot { width:14px; height:14px; background:radial-gradient(circle at 40% 38%, #fff7cf, #ffd45e 60%, #f2b544); box-shadow:0 0 0 5px rgb(255 212 94 / .25), 0 0 14px 4px rgb(255 200 80 / .35); }
+  :host([couleurs="tamisees"]) .sky-path .sun-dot { filter:saturate(.7) brightness(.9); }
   .sky-path .sun-dot.down { background:var(--nw-fg2); box-shadow:none; opacity:.5; }
   .sky-path .moon-dot { width:16px; height:16px; display:grid; place-items:center; }
   .sky-path .moon-dot .moon-disc { margin:0; }

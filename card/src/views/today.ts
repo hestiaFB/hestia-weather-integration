@@ -86,7 +86,7 @@ function factors(c: ComfortView, a: Around): Factor[] {
 const WORDS: Array<[number, number, string, string]> = [
   [-99, -13, fr('Froid intense'), 'color-mix(in oklab,var(--nw-cold) 70%,var(--nw-wind))'], [-13, 0, fr('Froid'), 'var(--nw-cold)'],
   [0, 9, fr('Frais'), 'color-mix(in oklab,var(--nw-cold) 45%,var(--nw-calm))'], [9, 26, fr('Agréable'), 'var(--nw-calm)'],
-  [26, 32, fr('Chaud'), 'var(--nw-level2)'], [32, 38, fr('Très chaud'), 'var(--nw-heat)'], [38, 99, fr('Chaleur intense'), 'var(--nw-level3)']];
+  [26, 32, fr('Chaud'), 'var(--nw-warm)'], [32, 38, fr('Très chaud'), 'var(--nw-heat)'], [38, 99, fr('Chaleur intense'), 'var(--nw-level3)']];
 const sign = (n: number) => `${n < 0 ? '−' : ''}${Math.abs(n)}°`;
 
 /** The feel's scale as the timeline (3 November): the season's track cut into the feel's words, in relief, each word in its part

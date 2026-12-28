@@ -11,7 +11,7 @@ import { css, html, LitElement } from 'lit';
 import { property } from 'lit/decorators.js';
 
 import { define } from './define';
-import { bright, clamp, f, GY, HX, span, VH, VW } from './scene/draw';
+import { bright, clamp, f, GY, HX, span, tame, VH, VW } from './scene/draw';
 import { palette, read, type SceneProps } from './scene/light';
 import { cloudInk, clouding, moving, picture, twinkling } from './scene/sky';
 
@@ -50,6 +50,9 @@ export class HestiaWeatherScene extends LitElement implements SceneProps {
   @property({type:Boolean}) animated=true;
   /** low: about half the drops, flakes and clouds. */
   @property() quality:'low'|'standard'='standard';
+
+  /** « Couleurs tamisées »: the same picture, with less colour and light. */
+  @property({type:Boolean}) tamed=false;
 
   private readonly uid=`hs${++scenes}`;
   private seen=typeof IntersectionObserver==='undefined';
@@ -91,7 +94,8 @@ export class HestiaWeatherScene extends LitElement implements SceneProps {
     if(!this.hasUpdated) return;
     const c=(getComputedStyle(this.layer('probe')).color.match(/[\d.]+/g)??[]).map(Number);
     const [r,g,b]=getComputedStyle(this.layer('probe')).color.startsWith('rgb')?c.map(v=>v/255):c;
-    this.darkTheme=.21*r+.72*g+.07*b>.5;this.toggleAttribute('deep',this.darkTheme||this.darkSky);
+    const was=this.darkTheme;this.darkTheme=.21*r+.72*g+.07*b>.5;if(this.tamed&&was!==this.darkTheme) this.ask();
+    this.toggleAttribute('deep',this.darkTheme||this.darkSky);
   };
   /** Drawn once per frame at most, and only when it can be seen. */
   private ask() {
@@ -110,16 +114,17 @@ export class HestiaWeatherScene extends LitElement implements SceneProps {
   private draw() {
     const at=this.frameAt();if(!at||!this.hasUpdated) return;
     this.stale=false;this.arc=at.arc;this.sides=at.sides;span(...at.sides);
-    const o=read(this),q=palette(o),low=this.quality==='low',pic=picture(this,o,q,this.uid,at.arc),cl=this.layer('cl');
-    this.layer('still').innerHTML=pic.sky;this.layer('land').innerHTML=pic.land;
+    const o=read(this),q=palette(o),low=this.quality==='low',pic=picture(this,o,q,this.uid,at.arc),cl=this.layer('cl'),dim=this.tamed&&this.darkTheme;
+    const tone=(drawing:string)=>this.tamed?tame(drawing,this.darkTheme):drawing;this.toggleAttribute('dim',dim);
+    this.layer('still').innerHTML=tone(pic.sky);this.layer('land').innerHTML=tone(pic.land);
     this.darkSky=bright(q.sky[1])<.52;this.toggleAttribute('deep',this.darkTheme||this.darkSky);
     // What moves is only rebuilt when more than the minute changes: the rain never starts again while the day goes by.
-    const key=JSON.stringify([o.c,o.d,o.season,this.place,this.wind,this.gust,this.smoke,this.snowCover,this.skyOnly,low,at.sides,o.up,o.moonUp,Math.round(o.dusk*5),o.lit]);
+    const key=JSON.stringify([o.c,o.d,o.season,this.place,this.wind,this.gust,this.smoke,this.snowCover,this.skyOnly,low,at.sides,o.up,o.moonUp,Math.round(o.dusk*5),o.lit,this.tamed,dim]);
     if(key!==this.movingKey) {
-      this.movingKey=key;const clouds=clouding(o,this.uid,low);
-      this.layer('fx').innerHTML=moving(this,o,q,this.uid,low);this.layer('fx0').innerHTML=twinkling(o);cl.innerHTML=clouds?`<div>${clouds}</div>`:'';
+      this.movingKey=key;const clouds=tone(clouding(o,this.uid,low));
+      this.layer('fx').innerHTML=tone(moving(this,o,q,this.uid,low));this.layer('fx0').innerHTML=tone(twinkling(o));cl.innerHTML=clouds?`<div>${clouds}</div>`:'';
     }
-    const [rear,near]=cloudInk(o);cl.style.setProperty('--cl1',rear);cl.style.setProperty('--cl2',near);
+    const [rear,near]=cloudInk(o).map(tone);cl.style.setProperty('--cl1',rear);cl.style.setProperty('--cl2',near);
     this.fit(at);
   }
   private fit(at=this.frameAt()) {
@@ -181,6 +186,12 @@ export class HestiaWeatherScene extends LitElement implements SceneProps {
     .lf{border-radius:60% 0 60% 0;animation:lf 3s linear infinite}@keyframes lf{0%{transform:translate(0,0) rotate(0)}30%{transform:translate(calc(var(--go)*.3),-18px) rotate(-240deg)}60%{transform:translate(calc(var(--go)*.6),14px) rotate(-430deg)}100%{transform:translate(var(--go),-6px) rotate(-720deg)}}
     .fy{width:12px;height:12px;border-radius:50%;background:radial-gradient(circle,#faffcf 0 12%,rgba(230,255,138,.6) 20%,rgba(230,255,138,0) 68%);animation:fy 9s ease-in-out infinite}@keyframes fy{0%{transform:translate(0,0);opacity:.2}20%{opacity:1}35%{transform:translate(14px,-9px);opacity:.25}60%{transform:translate(-8px,-18px);opacity:1}80%{opacity:.3}100%{transform:translate(0,0);opacity:.2}}
     /* Paused, not removed: every animation starts part way through, so a still sky keeps its drops, its birds and its clouds. */
+    /* « Couleurs tamisées » on a dark theme: what is coloured here rather than in the drawing (hail, splashes, lightning) loses the same light. */
+    :host([dim]) .h{background:#c3c5ca}:host([dim]) .sp{border-color:rgba(204,204,204,.7)}
+    :host([dim]) .bolt .aura{stroke:#869fbe}:host([dim]) .bolt .halo{stroke:#b3bcc7}:host([dim]) .bolt .core{stroke:#ccc}
+    :host([dim]) .sky-lit{background:radial-gradient(ellipse 50% 50% at 50% 40%,rgb(192 196 201 / .72),rgb(150 165 187 / .34) 40%,transparent 72%)}
+    :host([dim]) .hit{background:radial-gradient(ellipse 50% 50% at 50% 60%,rgba(204,204,204,.9),rgba(143,163,191,.35) 40%,transparent 72%)}
+    :host([dim]) .bright{background:linear-gradient(180deg,rgba(185,190,200,0),rgba(185,190,200,.2) 30%,rgba(185,190,200,.12) 80%,rgba(185,190,200,.06))}
     @media (prefers-reduced-motion:reduce){:is(.fx0,.cl,.fx) *{animation-play-state:paused!important}}
   `;
 }

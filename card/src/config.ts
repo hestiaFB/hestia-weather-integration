@@ -57,6 +57,8 @@ export function cleanConfig(config: WeatherCardConfig): WeatherCardConfig {
   delete copy.air_quality_entity; delete copy.model_entity; delete copy.forecast_entity; delete copy.air_path;
   // Thermal Comfort is no longer needed: humidex, dew and frost points are computed by the card.
   for (const key of ['humidex_entity', 'humidex_perception_entity', 'thermal_dew_point_entity', 'heat_index_entity', 'absolute_humidity_entity', 'thermal_perception_entity', 'thermal_device_id']) delete copy[key];
+  // The normal colours are the default: only the other choice is written in the dashboard.
+  if (copy.couleurs !== 'tamisees') delete copy.couleurs;
   return copy;
 }
 

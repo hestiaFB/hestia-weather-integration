@@ -213,6 +213,8 @@ export class HestiaWeatherCard extends LitElement {
   }
   /** The full card, the tiles and the « météo complète » window show the sky; the other formats do not. */
   private get skyShown(): boolean { return this.tile || this.dialogOpen || (this.config?.format ?? 'full') === 'full'; }
+  /** The theme told to the charter. */
+  private theme?: 'light' | 'dark';
   /** What the sky shows, worked out once per update (shouldUpdate) and drawn by render. */
   private decor?: ReturnType<HestiaWeatherCard['decorState']>;
   /** The sky redraws when what it shows changes (every 3 minutes for the hour, at once for the stove and the lights). */
@@ -225,6 +227,9 @@ export class HestiaWeatherCard extends LitElement {
       if (key !== this.decorKey) { this.decorKey = key; changed.set('decorTick', undefined); }
     }
     if (changed.has('hass') || changed.has('config')) this.subscribe();
+    // The charter's colours depend on it, in the style sheet alone: nothing to redraw.
+    const theme = this.hass?.themes?.darkMode ? 'dark' : 'light';
+    if (theme !== this.theme) { this.theme = theme; this.setAttribute('theme', theme); }
     const language = this.hass && `${this.hass.language}|${this.hass.locale?.language ?? ''}`;
     if (language && language !== this.language) { this.language = language; setLanguage(this.hass!.language, this.hass!.locale?.language); return true; }
     // Home Assistant pushes every state change: the card only redraws when the integration sends a new view,
@@ -245,6 +250,7 @@ export class HestiaWeatherCard extends LitElement {
     this.toggleAttribute('hidden', !!this.view && !this.editing && (this.config?.format === 'alert' && !this.hasAlert(this.view) || this.calm(this.view)));
     this.toggleAttribute('still', this.config?.weather_animations === false);
     this.toggleAttribute('flat', this.config?.glass_effect === false);
+    if (this.config?.couleurs) this.setAttribute('couleurs', this.config.couleurs); else this.removeAttribute('couleurs');
     const dialog = this.renderRoot.querySelector<HTMLDialogElement>('dialog');
     if (dialog && this.dialogOpen && !dialog.open) dialog.showModal();
   }
@@ -341,7 +347,7 @@ export class HestiaWeatherCard extends LitElement {
     const place = config.decor && config.decor !== 'sky' ? config.decor : undefined;
     const sky = html`<hestia-weather-scene .place=${place ?? 'countryside'} .skyOnly=${!place || config.decor_sky_only === true} .condition=${view.now.condition} .detail=${view.now.detail ?? ''} .season=${view.season.info.season}
       .wind=${view.now.wind ?? 0} .gust=${gust} .animated=${config.weather_animations !== false}
-      .quality=${quality}
+      .quality=${quality} .tamed=${config.couleurs === 'tamisees'}
       .hour=${decor.hour} .sunrise=${decor.sunrise} .sunset=${decor.sunset} .moonPhase=${decor.moon} .moonrise=${decor.moonrise} .moonset=${decor.moonset}
       .smoke=${decor.smoke} .lights=${decor.lights}></hestia-weather-scene>`;
     const full = () => renderFull(view, { sky, uid: this.uid, entity: view.weatherEntity, station: view.station,

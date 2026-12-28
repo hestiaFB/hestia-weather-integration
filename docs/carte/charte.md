@@ -25,10 +25,12 @@ Toute l’apparence se décide dans `src/ui/charter.ts`. Les vues n’écrivent 
 | `--nw-glass-strong`, `--nw-blur` | Le verre posé sur le ciel : la bulle du brief, les étiquettes de la frise |
 | `--nw-glass-clear`, `--nw-frost` | Le verre dépoli de la frise : plus clair pour laisser voir le ciel animé, plus flou pour rester lisible |
 | `--nw-fs-label` … `--nw-fs-temp` | Les six tailles de texte : étiquette 10, secondaire 12, texte 13, titre 17, valeur 30, température 42 |
-| `--nw-rain`, `--nw-wind`, `--nw-heat`, `--nw-cold`, `--nw-calm`, `--nw-pressure` | Les couleurs de sens, palette « Aube » (pastel, OKLCH, même clarté et même saturation) |
+| `--nw-rain`, `--nw-wind`, `--nw-heat`, `--nw-cold`, `--nw-calm`, `--nw-pressure` | Les couleurs de sens, palette « Crépuscule » de la charte commune (OKLCH, mêmes valeurs dans toutes les cartes Hestia-FB) |
 | `--nw-level1` à `--nw-level3` | Les niveaux d’alerte : jaune, orange, rouge |
-| `--nw-ink` | La part de couleur dans un texte coloré : 34 % garde même le jaune lisible (contraste 4,5:1) |
+| `--nw-ink` | La part de couleur dans un texte coloré : 34 % garde même le jaune lisible (contraste 4,5:1) ; 62 % en thème sombre |
 | `--nw-expand`, `--nw-ease` | La durée et l’allure du dépliage |
+
+La carte pose deux attributs sur son élément, que lit la charte commune : `theme` (`light` ou `dark`, selon Home Assistant) et `couleurs="tamisees"` quand les couleurs tamisées sont choisies. Les vigilances (`--nw-level1` à `3`) ne se tamisent jamais. Le ciel, si : ses couleurs sont recalculées une fois au dessin (`tame` dans `ui/scene/draw.ts`), sans filtre, donc sans coût pendant l’animation.
 
 Exemple : changer `--nw-line` change le contour de toute la carte, dans les trois formats. Changer `--nw-radius` arrondit toutes les boîtes de la même façon.
 

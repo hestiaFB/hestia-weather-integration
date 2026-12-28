@@ -1,3 +1,8 @@
+## 4.8.0 — De nouvelles couleurs, et des couleurs tamisées
+
+- **De nouvelles couleurs pour les mesures** : la pluie, le vent, la chaleur, le froid, le calme et la pression prennent la palette « Crépuscule », la même que les autres cartes Hestia-FB. Elles se distinguent mieux, surtout en thème sombre. Le ciel et les couleurs de vigilance ne changent pas.
+- **Des couleurs tamisées, au choix** : dans les réglages de la carte, « Couleurs : Normales ou Tamisées ». Tamisées, la carte et son ciel sont plus discrets, les vigilances restent vives. Les couleurs normales restent le choix de départ. Aucun effet sur la vitesse d’affichage : les couleurs du ciel sont calculées une fois, au dessin.
+
 ## 4.7.0 — Un vrai ciel voilé
 
 - **Le ciel voilé est redessiné** : les trois petits filets blancs, qui faisaient penser à de la brume, laissent la place à un grand voile presque transparent sur tout le ciel, avec un halo autour du soleil ou de la lune.
