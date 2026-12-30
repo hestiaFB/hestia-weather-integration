@@ -3,12 +3,13 @@ name: Publier
 # Publishes the version in manifest.json: tag v<version> + GitHub release, under hestiaFB's name.
 # - Automatically, once Validate is green on main, when the merged PR carries the label "publier".
 # - Or by hand (Actions > Publier > Run workflow), to retry a publication.
-# Title and notes come from the CHANGELOG.md section "## <version> — <title>".
+# Title and notes come from the CHANGELOG.md section "## <version> — <title>". The release title leaves
+# the version out: HACS already writes the tag in front of it.
 # A version with a letter (4.4.0b1) goes out as a pre-release, otherwise as the latest stable.
 # Each release carries hestia_weather.zip (the custom_components/hestia_weather folder, files at
 # the root of the zip), which HACS installs and counts (hacs.json: zip_release). After each green
 # Validate on main, the latest stable and the latest pre-release get that zip if they lack it.
-# By hand with « notes » set (v1.2.3): only copies the CHANGELOG section into that existing release.
+# By hand with « notes » set (v1.2.3): only copies the CHANGELOG title and section into that existing release.
 
 on:
   workflow_run:
@@ -90,7 +91,7 @@ jobs:
               print(f"::error::La section {version} du CHANGELOG est vide : rien n'est publié.")
               sys.exit(1)
           open(notes_path, "w", encoding="utf-8").write(notes + "\n")
-          open(title_path, "w", encoding="utf-8").write(f"{version} — {m.group(1).strip()}")
+          open(title_path, "w", encoding="utf-8").write(m.group(1).strip())
           PY
           echo "version=$version" >> "$GITHUB_OUTPUT"
       - name: Créer le tag et la release
@@ -151,8 +152,8 @@ jobs:
           done
 
   notes:
-    # By hand with « notes » set (v1.2.3): copies that version's CHANGELOG section (from main)
-    # into its existing release. Title, tag, zip and pre-release flag stay as they are.
+    # By hand with « notes » set (v1.2.3): copies that version's CHANGELOG title and section (from main)
+    # into its existing release. Tag, zip and pre-release flag stay as they are.
     if: github.event_name == 'workflow_dispatch' && inputs.notes != ''
     runs-on: ubuntu-latest
     steps:
@@ -167,11 +168,11 @@ jobs:
           set -eu
           if [ -z "$GH_TOKEN" ]; then echo "::error::Le secret PUBLIER_TOKEN manque : rien n'est changé."; exit 1; fi
           gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null
-          python3 - "${TAG#v}" "$RUNNER_TEMP/notes.md" <<'PY'
+          python3 - "${TAG#v}" "$RUNNER_TEMP/notes.md" "$RUNNER_TEMP/titre.txt" <<'PY'
           import re, sys
-          version, notes_path = sys.argv[1:]
+          version, notes_path, title_path = sys.argv[1:]
           text = open("CHANGELOG.md", encoding="utf-8").read()
-          m = re.search(r"^## " + re.escape(version) + r"[ \t]+[—–-][ \t]+.+$", text, re.M)
+          m = re.search(r"^## " + re.escape(version) + r"[ \t]+[—–-][ \t]+(.+)$", text, re.M)
           rest = text[m.end():] if m else ""
           nxt = re.search(r"^## ", rest, re.M)
           notes = (rest[: nxt.start()] if nxt else rest).strip()
@@ -179,6 +180,8 @@ jobs:
               print(f"::error::CHANGELOG.md n'a pas de section « ## {version} — titre » remplie : rien n'est changé.")
               sys.exit(1)
           open(notes_path, "w", encoding="utf-8").write(notes + "\n")
+          open(title_path, "w", encoding="utf-8").write(m.group(1).strip())
           PY
-          gh release edit "$TAG" --repo "${{ github.repository }}" --notes-file "$RUNNER_TEMP/notes.md"
-          echo "Notes de $TAG mises à jour depuis le CHANGELOG." >> "$GITHUB_STEP_SUMMARY"
+          gh release edit "$TAG" --repo "${{ github.repository }}" \
+            --title "$(cat "$RUNNER_TEMP/titre.txt")" --notes-file "$RUNNER_TEMP/notes.md"
+          echo "Titre et notes de $TAG mis à jour depuis le CHANGELOG." >> "$GITHUB_STEP_SUMMARY"
