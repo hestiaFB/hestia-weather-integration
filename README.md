@@ -52,7 +52,7 @@ Tout se règle dans le panneau **Hestia-FB** de la barre latérale, onglet **Mé
 
 - **Accueil** : à lire seulement. L’état de chaque lieu, ce qui reste à régler, les extensions, les versions.
 - **Réglages généraux** : vos lieux (**Modifier**, **Ajouter un lieu**) et les cartes.
-- **Extensions** : les intégrations que Hestia Weather sait lire, rangées par thème, et la liaison avec Hestia Confort.
+- **Extensions** : les intégrations que Hestia Weather sait lire, rangées par thème, avec une page pour chacune (ce qu’elle apporte, ses limites, comment l’installer), et la liaison avec Hestia Confort.
 
 Un lieu se règle en sept étapes : Sources météo, Station météo, Qualité de l’air, Pollens, Eau et jardin, Entités, puis le récapitulatif. Rien n’est enregistré avant **Enregistrer**. Un champ laissé vide est un choix : il n’est jamais rempli à votre place.
 

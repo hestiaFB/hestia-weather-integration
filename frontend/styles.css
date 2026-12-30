@@ -146,3 +146,15 @@ ul{padding-left:22px}
 .gd-mark{display:inline-grid;place-items:center;flex:none;width:22px;height:22px;box-sizing:border-box;border-radius:50%;border:1.5px dashed var(--nk-muted);color:var(--nk-ok);font-size:12px;font-weight:700}
 .gd-done .gd-mark{border:1.5px solid var(--nk-ok)}
 .gd-guide .pl-foot{flex-wrap:wrap;gap:8px 14px}
+/* The Extensions page and each extension's own page (extensions.ts). */
+.ext-guide{margin:-2px 4px 10px;max-width:72ch;font-size:13px;line-height:1.5;color:var(--nk-muted)}
+.ext-now{color:var(--nk-accent);font-weight:600}
+.ext-quiet{color:var(--nk-todo);font-weight:600}
+.ext-box{padding:4px 18px}
+.ext-p{margin:12px 0;max-width:72ch;line-height:1.55}.ext-p b{font-weight:650}
+.ext-ok{color:var(--nk-ok);font-weight:650}
+.ext-val{color:var(--primary-text-color);font-weight:650}
+.ext-steps{margin:0;padding:14px 18px 14px 38px;line-height:1.55}.ext-steps li+li{margin-top:8px}
+.ext-links{display:flex;flex-wrap:wrap;gap:10px;padding:14px 18px}
+.ext-btn{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:1px solid var(--divider-color);border-radius:999px;color:var(--primary-text-color);font-size:14px;font-weight:600;text-decoration:none}
+.ext-btn.main{border-color:transparent;background:var(--nk-button);color:var(--nk-on-button)}

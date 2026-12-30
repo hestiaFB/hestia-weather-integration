@@ -24,7 +24,7 @@ Tout se règle dans le panneau **Hestia-FB** de la barre latérale, onglet **Mé
 
 - **Accueil** : à lire seulement. L’état de chaque lieu, ce qui reste à régler, les extensions et les versions.
 - **Réglages généraux** : vos lieux (**Modifier**, **Ajouter un lieu**) et les cartes. Une installation faite sous l’ancien nom y trouve aussi « Nom des entités » ([les noms techniques](capteurs.md#noms-techniques)).
-- **Extensions** : chaque intégration que Hestia Weather sait lire, rangée par thème (sources météo, qualité de l’air, pollens, eau et jardin, orages et éclairs, feux et crues), avec son état : utilisée, installée ou non installée. **Comment l’installer** donne la marche à suivre. Hestia Confort s’y relie d’un interrupteur.
+- **Extensions** : ce que Hestia Weather lit, rangé par thème (prévisions, air, pollens, alertes autour de chez vous), avec la valeur du moment et un interrupteur. Les sources d’autres pays sont repliées. Chaque extension a **sa page** (`/hestia/meteo/extensions/…`) : ce qu’elle dit chez vous en ce moment, pour qui elle est faite, ce que Hestia Weather y lit, où vous le voyez, ses limites et, si elle manque, comment l’installer. Celle d’Open-Meteo dit ce qui lui est demandé et ce qui sort de chez vous. Hestia Confort s’y relie d’un interrupteur.
 
 Un lieu se règle en sept étapes :
 

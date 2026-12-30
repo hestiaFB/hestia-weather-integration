@@ -429,6 +429,11 @@ class HestiaWeatherCoordinator(RecorderMixin, ForecastsMixin, ShadeMixin, Record
             self.data = replace(snapshot, views={**snapshot.views, code: view})
             self.async_update_listeners()
 
+    @property
+    def inputs(self) -> Inputs | None:
+        """What the last calculation read (extensions.py says from it what each source gives now); None before the first one."""
+        return self._inputs
+
     def view_for(self, language: str | None) -> dict[str, Any] | None:
         """The current card view in one dashboard user's language, or None while it is being computed (async_want_language).
         Each language is computed with the French one, in the worker thread: never here, on the event loop."""

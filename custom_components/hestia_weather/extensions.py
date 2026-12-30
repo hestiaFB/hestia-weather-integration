@@ -7,9 +7,13 @@ from __future__ import annotations
 
 from typing import Any, Mapping
 
+from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
+from homeassistant.util import dt as dt_util
 
+from .engine import extension_now, open_meteo_forecast
+from .engine.health import ago
 from .engine.i18n import N_, t
 
 # id, integration domain, name, benefit, repository, configuration stage, sensor setting
@@ -142,3 +146,34 @@ def online_service(options: Mapping[str, Any]) -> dict[str, Any]:
                       + " " + t("Il reçoit la position de la maison, arrondie à environ 100 m."),
             "installed": True, "configured": pressure, "air_configured": air, "pollen_configured": False,
             "stage": 0, "field": "open_meteo_pressure", "url": "https://open-meteo.com", "integration": "", "install": ""}
+
+
+def now_here(hass: HomeAssistant, entry: Any) -> dict[str, Any]:
+    """What each extension gives this place right now, by its id (« atmo-air » and « atmo-pollen » for Atmo France), and what
+    Open-Meteo is asked for; empty while the place starts."""
+    coordinator = getattr(entry, "runtime_data", None) if entry.state is ConfigEntryState.LOADED else None
+    inputs = getattr(coordinator, "inputs", None)
+    if inputs is None:
+        return {}
+    now = dt_util.now()
+
+    def since(moment: Any) -> str:
+        return ago((now - moment).total_seconds() / 60) if moment else ""
+    at = coordinator.forecast_at
+    view = coordinator.data.view if coordinator.data is not None else {}
+    said = extension_now.readings(hass.states.get, inputs.settings, now, inputs.zone, inputs.platforms, inputs.strikes, inputs.air_forecast,
+                                  inputs.latitude, inputs.longitude, (view.get("fire") or {}).get("windFrom"),
+                                  (len(coordinator.hours), len(coordinator.days), since(at)) if at else None)
+    return {**{key: value.as_dict() for key, value in said.items()}, "open_meteo": _online_now(coordinator, inputs, since)}
+
+
+def _online_now(coordinator: Any, inputs: Any, since: Any) -> dict[str, Any]:
+    """The four things Open-Meteo may be asked for, and those it is asked for here."""
+    settings = inputs.settings
+    asked = {"pressure": open_meteo_forecast.needed(settings.open_meteo_pressure, inputs.hours), "air": settings.air_source == "waqi",
+             "records": coordinator.follows_place_records(), "station": coordinator.compares_station()}
+    words = {"pressure": t("la pression à venir"), "air": t("l’air de demain"), "records": t("les records depuis 1940"),
+             "station": t("la comparaison avec votre station")}
+    used = ", ".join(words[k] for k, on in asked.items() if on)
+    return {"line": used[:1].upper() + used[1:] if used else t("Rien à lui demander pour ce lieu"), "rows": [], "ok": True, "asked": asked,
+            "compared": since(coordinator.compared_at())}

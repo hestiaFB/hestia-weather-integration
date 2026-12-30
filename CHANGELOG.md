@@ -1,3 +1,11 @@
+## 4.9.0 — Une page pour chaque extension
+
+### 🚀 Nouveautés
+- Une page par extension : ce qu’elle apporte, pour qui, ses limites et comment l’installer (#78)
+- La valeur du moment de chaque source dans la liste des extensions (#78)
+- Une source conseillée selon votre pays, celles d’autres pays repliées (#78)
+- Open-Meteo : tout ce qui lui est demandé et ce qui sort de chez vous (#78)
+
 ## 4.8.0 — De nouvelles couleurs, et des couleurs tamisées
 
 ### 🚀 Nouveautés

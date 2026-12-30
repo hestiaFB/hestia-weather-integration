@@ -1,7 +1,7 @@
 // What the « Météo » tab receives from Hestia Weather (panel.py, draft.py), in the panel's language.
 import {t,fr} from './socle/i18n';
 import type {PlaceView,Trust} from './emplacement';
-export interface Hass {callWS<T>(msg:Record<string,unknown>):Promise<T>;themes?:{darkMode?:boolean};language?:string}
+export interface Hass {callWS<T>(msg:Record<string,unknown>):Promise<T>;themes?:{darkMode?:boolean};language?:string;config?:{country?:string|null}}
 export interface Entity {id:string;name:string;state:string;available:boolean;missing:boolean}
 export interface Field {key:string;label:string;help:string;value:string;entity:Entity|null;need:string;options:Entity[];warning:string;better:Entity|null;recognized:string[]}
 export interface Choice {value:string;label:string;hint?:string;available?:boolean}
@@ -25,7 +25,13 @@ export interface Extension {id:string;name:string;description:string;installed:b
 export interface Official {id:string;name:string;official:true;installed:boolean;linked:boolean;elsewhere:string;switchable:boolean;description:string;url:string}
 export interface Place {entry_id:string;title:string;loaded:boolean;failed:boolean;health:Health;extensions?:Extension[];official?:Official[];
  /** How far each of the station's measures can be trusted (engine/station_place.describe). */
- trust?:Record<string,Trust>}
+ trust?:Record<string,Trust>;
+ /** By extension id, Atmo France split in « atmo-air » and « atmo-pollen »; empty while the place starts. */
+ now?:Record<string,Now>}
+/** What one extension gives the place now (extensions.py `now_here`): a line for the list, its rows, whether it answers. */
+export interface Now {line:string;rows:[string,string,string][];ok:boolean;
+ /** Open-Meteo only: what it is asked for here, and when the station was last compared with it. */
+ asked?:Record<'pressure'|'air'|'records'|'station',boolean>;compared?:string}
 export interface Places {places:Place[];can_add:boolean;extensions?:Extension[];others?:{key:string;name:string;use:string}[]}
 export interface Species extends Entity {label:string;chosen:boolean}
 export interface EntityItem {key:string;name:string;hint:string;enabled:boolean;need:string;optional?:boolean}
@@ -111,12 +117,10 @@ export function extensionGroups(items:Extension[]):ExtensionGroup[]{
   configured:(key==='air'?atmo.air_configured:atmo.pollen_configured)??atmo.configured,
   description:key==='air'?t('Qualité de l’air de votre commune.'):t('Pollens de votre commune, aujourd’hui et demain.')}]:[];
  return [
-  {key:'weather',label:t('Sources météo'),items:items.filter(e=>e.weather_service||e.id==='open_meteo')},
-  {key:'air',label:t('Qualité de l’air'),items:[...subject('air',2),...items.filter(e=>e.id==='waqi')]},
+  {key:'weather',label:t('Prévisions'),items:items.filter(e=>e.weather_service||e.id==='open_meteo')},
+  {key:'air',label:t('Air'),items:[...subject('air',2),...items.filter(e=>e.id==='waqi')]},
   {key:'pollen',label:t('Pollens'),items:[...subject('pollen',3),...items.filter(e=>['polleninformation','irm_kmi','swiss_pollen','kleenex_pollenradar'].includes(e.id))]},
-  {key:'water',label:t('Eau et jardin'),items:items.filter(e=>e.id==='vigieau')},
-  {key:'storm',label:t('Orages et éclairs'),items:items.filter(e=>e.id==='blitzortung')},
-  {key:'risks',label:t('Feux et crues'),items:items.filter(e=>e.id==='pyroveille'||e.id==='crueveille')},
+  {key:'around',label:t('Alertes autour de chez vous'),items:['blitzortung','pyroveille','crueveille','vigieau'].flatMap(id=>items.filter(e=>e.id===id))},
  ].filter(g=>g.items.length);
 }
 
@@ -147,4 +151,14 @@ export function extensionSwitch(e:Extension,v:View):ExtensionSwitch{
  if(field){const pick=field.better?.id??field.options[0]?.id;
   return {...base,available:!!pick||!!field.value,on:pick?[{op:'set',key:field.key,value:pick}]:[],off:[{op:'set',key:field.key,value:''}]};}
  return {...base,shown:false,available:false,on:[],off:[]};
+}
+
+/** An extension is for other countries than the home's: folded away when it is not installed. Nothing is folded for a home
+ *  whose country Home Assistant does not know. */
+export function abroad(info:{pays?:string[];sauf?:string[]}|undefined,country:string|null|undefined):boolean{
+ return !!country&&!!info&&(!!info.pays&&!info.pays.includes(country)||!!info.sauf?.includes(country));
+}
+/** The source to take first for the air and the pollens, by country: the official one, when there is one. */
+export function advised(id:string,country:string|null|undefined):boolean{
+ return country==='FR'?id==='atmo-air'||id==='atmo-pollen':country==='CH'?id==='swiss_pollen':(country==='BE'||country==='LU')&&id==='irm_kmi';
 }

@@ -67,6 +67,27 @@ class CalculationTests(unittest.IsolatedAsyncioTestCase):
         self.hass.states.async_set('sensor.hestia_weather_ressenti', '33')
         self.assertEqual((await self.coordinator._async_update_data()).view['comfort']['entity'], 'sensor.hestia_weather_ressenti')
 
+    async def test_the_extensions_page_reads_what_each_source_says_now(self):
+        import time
+        from homeassistant.util import dt as dt_util
+        from custom_components.hestia_weather.engine.i18n import speaking
+        from custom_components.hestia_weather.extensions import now_here
+        entry = self.coordinator.config_entry
+        entry._async_set_state(self.hass, ConfigEntryState.LOADED, None)
+        entry.runtime_data = self.coordinator
+        self.assertEqual(now_here(self.hass, entry), {})  # before the first calculation
+        self.coordinator.platforms = {'weather.home': 'meteo_france'}
+        self.coordinator.forecast_at = dt_util.utcnow()
+        self.coordinator.data = await self.coordinator._async_update_data()
+        started = time.perf_counter()
+        with speaking('en'):
+            said = now_here(self.hass, entry)
+        self.assertLess(time.perf_counter() - started, 0.05)
+        self.assertEqual(set(said), {'meteo_france', 'open_meteo'})
+        self.assertEqual(said['meteo_france']['line'], 'Forecasts received just now')
+        self.assertEqual(said['open_meteo']['asked'], {'pressure': False, 'air': False, 'records': False, 'station': False})
+        self.assertEqual(said['open_meteo']['compared'], '')
+
     async def test_other_languages_come_with_the_french_view_and_go_with_their_cards(self):
         leave = self.coordinator.async_want_language('en-GB')
         snapshot = await self.coordinator._async_update_data()
