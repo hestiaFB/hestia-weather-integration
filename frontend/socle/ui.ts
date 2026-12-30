@@ -10,7 +10,7 @@ export {t,fr,setLanguage,addDictionary,currentLanguage,currentLocale,wordsReady}
 
 // This copy's socle: the same version as socle.py, and the build copier.sh writes when the socle changes.
 export const SOCLE:readonly [number,number]=[1,30];
-export const SOCLE_BUILD='20261230.2155';
+export const SOCLE_BUILD='20261230.2201';
 // Newer or equal: the version first, then the build. Another major version is never mixed in.
 export const sameOrNewer=(a:{SOCLE:readonly number[];SOCLE_BUILD:string},b:{SOCLE:readonly number[];SOCLE_BUILD:string})=>
  a.SOCLE[0]===b.SOCLE[0]&&(a.SOCLE[1]!==b.SOCLE[1]?a.SOCLE[1]>b.SOCLE[1]:a.SOCLE_BUILD>=b.SOCLE_BUILD);
@@ -369,7 +369,7 @@ export const pageStyles=css`${motion}
  .nk-row-val select,.nk-row-val input:not([type=checkbox]):not([type=radio]){width:auto;max-width:240px;margin:0;min-height:38px;padding:6px 10px}
  .nk-row-val input[type=number]{width:84px;flex:0 0 auto;text-align:right}.nk-row-val:has(input[type=number]){flex-wrap:nowrap;white-space:nowrap}.nk-row-val:has(ha-selector,ha-entity-picker){flex:1 1 300px;max-width:460px}.nk-row-val ha-selector,.nk-row-val ha-entity-picker{flex:1;min-width:0;display:block}
  .nk-row.todo .nk-row-lab>b,.nk-row.todo .nk-row-lab>strong{color:var(--nk-todo)}.nk-chev{color:var(--nk-muted);font-size:var(--nw-fs-title,17px)}
- .nk-savebar{position:fixed;left:50%;bottom:20px;transform:translate(-50%,180%);transition:transform var(--h-exit) var(--h-ease-out);z-index:20;bottom:calc(20px + env(safe-area-inset-bottom,0px));display:flex;align-items:center;gap:10px;padding:8px 8px 8px 18px;border:1px solid var(--nk-border);border-radius:999px;background:var(--nk-surface);box-shadow:0 12px 36px rgba(0,0,0,.35);max-width:calc(100% - 32px)}
+ .nk-savebar{position:fixed;left:50%;bottom:20px;transform:translate(-50%,180%);transition:transform var(--h-exit) var(--h-ease-out);z-index:20;bottom:calc(20px + env(safe-area-inset-bottom,0px));display:flex;align-items:center;gap:10px;padding:8px 8px 8px 18px;border:1px solid var(--nk-border);border-radius:999px;background:var(--nk-surface);box-shadow:0 12px 36px rgba(0,0,0,.35);max-width:calc(100% - 32px);width:max-content}
  .nk-tabs{display:flex;gap:4px;border-bottom:1px solid var(--nk-border);margin:0 0 22px;overflow-x:auto;scrollbar-width:none}
  .nk-tabs button{border:0;border-radius:0;background:none;min-height:0;padding:10px;font:inherit;font-size:var(--nw-fs-text,14px);font-weight:500;color:var(--nk-muted);border-bottom:2px solid transparent;white-space:nowrap;cursor:pointer;margin:0}
  .nk-tabs button[aria-selected="true"]{color:var(--primary-text-color);border-bottom-color:var(--primary-text-color);font-weight:600}
@@ -385,7 +385,8 @@ export const pageStyles=css`${motion}
  .nk-chip[aria-pressed="true"]{background:var(--nk-selected,var(--nk-surface));color:var(--primary-text-color);font-weight:600;border-color:var(--primary-text-color)}
  .nk-more>summary{list-style:none}.nk-more>summary::-webkit-details-marker{display:none}.nk-more .nk-chev{transition:transform .18s;display:inline-block}.nk-more[open] .nk-chev{transform:rotate(90deg)}
  .nk-more-body{background:color-mix(in srgb,var(--nk-selected,var(--nk-surface)) 35%,transparent)}.nk-more-body>.nk-row{padding-left:28px}
- .nk-savebar.on{transform:translate(-50%,0);transition-duration:var(--h-base)}.nk-savebar span{color:var(--nk-muted);font-size:var(--nw-fs-text,14px);white-space:nowrap}
+ .nk-savebar.on{transform:translate(-50%,0);transition-duration:var(--h-base)}.nk-savebar span{color:var(--nk-muted);font-size:var(--nw-fs-text,14px);white-space:nowrap}.nk-savebar button{white-space:nowrap;flex:none}
+ @media (max-width:370px){.nk-savebar{gap:6px;padding-left:12px}.nk-savebar button{padding-inline:12px}.nk-savebar span{font-size:var(--nw-fs-label,12px)}}
  @media (max-width:640px){.nk-row{flex-wrap:wrap}.nk-row-val:has(input[type=number]){flex-wrap:wrap}.nk-row-val{justify-content:flex-start;text-align:left}.nk-row-val ha-selector,.nk-row-val ha-entity-picker{min-width:0;width:100%;max-width:none}}
  .nk-note{display:block;margin:20px 0 0;padding:14px 18px;border:1px dashed var(--nk-note);border-radius:18px;background:var(--nk-note-bg);font-size:var(--nw-fs-text,14px)}.nk-note:first-child{margin-top:0}
  .nk-note+*{margin-top:14px}.nk-note>strong{color:var(--nk-note);font-weight:700}.nk-note ul{margin:6px 0 0;padding-left:20px}.nk-note p{margin:6px 0 0}

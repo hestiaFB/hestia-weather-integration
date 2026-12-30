@@ -58,7 +58,7 @@ export const QUESTIONS:Question[]=[
  {key:'eau',title:fr('L’eau chaude vient…'),why:fr('Pour séparer l’eau chaude du chauffage dans la facture.'),reads:{E:fr('la part de l’eau chaude')},
   options:[['ballon',fr('D’un ballon électrique')],['thermodynamique',fr('D’un ballon thermodynamique')],['chaudiere',fr('De la chaudière')],['solaire',fr('D’un chauffe-eau solaire')]]},
  {key:'habitants',title:fr('Combien de personnes vivent ici ?'),why:fr('Pour comparer la consommation à celle de foyers de même taille.'),reads:{E:fr('la consommation par personne et l’eau chaude')},number:[1,20,1,fr('personnes')]},
- {key:'occupation',title:fr('En semaine, la maison est…'),why:fr('Une maison vide l’après-midi n’a pas besoin d’être chaude.'),reads:{},
+ {key:'occupation',title:fr('En semaine, la maison est…'),why:fr('Une maison vide l’après-midi n’a pas besoin d’être chaude, ni d’être prévenue.'),reads:{C:fr('ne prévenir personne quand la maison est vide')},
   options:[['vide_journee',fr('Vide en journée'),fr('Tout le monde part le matin et rentre le soir')],['teletravail',fr('Occupée certains jours'),fr('Télétravail, temps partiel')],['toujours',fr('Presque toujours occupée'),fr('Quelqu’un est là la plupart du temps')]]},
  {key:'pieces',title:fr('Vos pièces'),why:fr('Les zones de Home Assistant. Pour chacune, la surface au sol et la hauteur du sol au plafond (2,5 m le plus souvent). Décochez une pièce qui n’est pas chauffée. Une cuisine ouverte sur le salon : « Relier deux pièces ouvertes », et la surface des deux sur le salon.'),reads:{C:fr('les pièces chauffées, ouvertes et le côté des fenêtres'),H:fr('les pièces ouvertes')},rooms:true},
  {key:'surface',title:fr('La surface chauffée de la maison'),why:fr('La somme de vos pièces chauffées. Corrigez-la si des pièces manquent, comme un couloir ou un escalier.'),reads:{H:fr('le coût par m²'),E:fr('la consommation par m²')},number:[10,2000,1,'m²']},
@@ -125,7 +125,7 @@ export class HestiaMaison extends LitElement {
    ${listSection(t('Le foyer'),html`${this.row(q('habitants'),t('Personnes qui vivent ici'))}${this.row(q('occupation'),t('Qui est là en journée'))}`)}
    ${listSection(t('Les pièces'),this.roomsTable(),{more:t('Zones de Home Assistant')})}
    <section class="hm-who" aria-label=${t('Ce que chaque brique en tire')}>
-    <div><h3>${t('Confort')}</h3><p class="muted">${t('Pièces chauffées, pièces ouvertes et côté des fenêtres : quelles pièces juger, l’air qu’elles partagent, le soleil sur les vitres.')}</p></div>
+    <div><h3>${t('Confort')}</h3><p class="muted">${t('Pièces chauffées, pièces ouvertes, côté des fenêtres et qui est là en journée : quelles pièces juger, l’air qu’elles partagent, la pluie poussée par le vent, et ne prévenir personne quand la maison est vide.')}</p></div>
     <div><h3>${t('Chauffage')}</h3><p class="muted">${t('Surface chauffée, logement, époque, DPE, travaux, vitrage, murs, ventilation, chauffage et pièces ouvertes : la note du bilan, le coût par m², les pertes et l’inertie.')}</p></div>
     <div><h3>${t('Énergie')}</h3><p class="muted">${t('Surface, habitants, chauffage, eau chaude, logement, époque et DPE : la consommation par m² et par personne, la part de l’eau chaude, l’étiquette de la maison.')}</p></div>
    </section>`;
