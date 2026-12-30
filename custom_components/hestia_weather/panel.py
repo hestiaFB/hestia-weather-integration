@@ -27,7 +27,7 @@ from .draft import Draft, ecosystem_of, entity_keys, entity_label, family_label,
 from .engine import atmo, detection, families, health, home, polleninfo, station_place
 from .engine.settings import Settings
 from .engine.i18n import speaking, t
-from .extensions import inventory, official, others, set_official
+from .extensions import inventory, now_here, official, others, set_official
 from . import domain_migration, migration
 from .engine import legacy
 from .websocket import VERSION_KEY
@@ -195,6 +195,8 @@ def place(hass: HomeAssistant, entry: Any, card_twice: bool = False, context: Co
     enabled = {key for key, _, _, on, _ in f.entities if on}
     info = {"entry_id": entry.entry_id, "title": entry.title, "loaded": entry.state is ConfigEntryState.LOADED,
             "failed": f.failed, "health": health.report(f), "extensions": inventory(hass, entry.options),
+            # What each of them says right now (the Extensions page).
+            "now": now_here(hass, entry),
             "official": official(hass, entry.entry_id),
             # How far each of the station's measures can be trusted (État › Fiabilité de la station).
             "trust": entry.runtime_data.trust_view() if entry.state is ConfigEntryState.LOADED and hasattr(getattr(entry, "runtime_data", None), "trust_view") else {}}

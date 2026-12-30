@@ -7,6 +7,7 @@ import styles from './styles.css';
 import {frame,hubStyles,modernStyles,helpTip,pageHead,todoLists,listSection,listRow,moreRow,tabBar,saveBar,toggle,kpis,stepFooter,leaveNotice,detectedFrame,removeBlock,pageStyles,aboutPage,hassChanged,SOCLE,setLanguage,addDictionary,wordsReady,t,fr,type NkLine,type NkLevel} from './socle/ui';
 import {placeSection,quizScreen,trustSection,questionBody,questions as placeQuestions,type PlaceTool} from './emplacement';
 import {guideFrame,welcome,askOf,guideScreens,nextScreen,sensorsToCheck,toCheck,type GuideScreen} from './guide';
+import {extensionList,extensionPage,type ExtContext} from './extensions';
 import {NONE,stages,intros,extensionGroups,extensionSwitch,enabledKeys,provenance,sameSet,entityLine,grouped,capital,type Change,type Choice,type DraftReply,type Entity,type Field,type Hass,type Place,type Places,type Sources,type View,type Extension,type Official,type RenamePreview,type RenameReply,type RenameUse} from './model';
 
 // Weather's words beside the hub's (socle 1.13): French in the code, English for any language without a dictionary.
@@ -21,8 +22,6 @@ const sections=[{stage:0,label:fr('Sources')},{stage:1,label:fr('Station')},{sta
 const createSections=order.map(stage=>sections.find(x=>x.stage===stage)??{stage,label:fr('Récapitulatif')});
 const repository='https://github.com/hestiaFB/hestia-weather-integration';
 const sectionStage=(section:string)=>categories.indexOf(section);
-// The same words and colours as Hestia Confort's general settings: blue when used, orange when something is to do.
-const extIcon:Record<string,string>={hestia_comfort:'home',meteo_france:'weather',pirateweather:'weather',open_meteo:'weather',atmo:'air',waqi:'air',vigieau:'pollen',blitzortung:'weather',pyroveille:'weather',crueveille:'weather',polleninformation:'pollen',irm_kmi:'pollen',swiss_pollen:'pollen',kleenex_pollenradar:'pollen'};
 const hacsUrl=(url:string)=>{const [owner,repository]=url.replace('https://github.com/','').split('/');return `https://my.home-assistant.io/redirect/hacs_repository/?owner=${owner}&repository=${repository}&category=integration`;};
 
 let pickerLoad:Promise<string|null>|undefined;
@@ -129,7 +128,7 @@ export class WeatherSetup extends LitElement {
  private revert(){if(!this.entryId)return;this.drafts.delete(this.entryId);void this.open(this.entryId,this.stage,false);}
  private top(){this.scrollTop=0;this.renderRoot.querySelector('main')?.scrollIntoView?.({block:'start'});}
 
- private path(path:string){if(!this.isConnected)return;this.routeHandled=path?'/'+path:'';this.page=path==='lieux'?'places':path==='extensions'?'extensions':path==='a-propos'?'about':'home';history.pushState(null,'',(this.route?.prefix??'/hestia/meteo')+(path?'/'+path:''));window.dispatchEvent(new CustomEvent('location-changed'));}
+ private path(path:string){if(!this.isConnected)return;this.routeHandled=path?'/'+path:'';this.extensionId=path.startsWith('extensions/')?path.split('/')[1]:'';this.page=path==='lieux'?'places':path.split('/')[0]==='extensions'?'extensions':path==='a-propos'?'about':'home';history.pushState(null,'',(this.route?.prefix??'/hestia/meteo')+(path?'/'+path:''));window.dispatchEvent(new CustomEvent('location-changed'));}
  private remember(){if(this.draft&&this.view)this.drafts.set(this.entryId??'nouveau',{draft:this.draft,view:this.view,stage:this.stage,enabled:this.enabled,error:this.error,initial:this.initial,initialEnabled:this.initialEnabled,savedOptions:this.savedOptions,touched:this.touched,placeTitle:this.placeTitle});}
  private async followRoute(){
   const path=this.route?.path??'';if(path===this.routeHandled)return;this.routeHandled=path;this.routeGeneration++;
@@ -141,7 +140,7 @@ export class WeatherSetup extends LitElement {
   this.page=parts[0]==='extensions'||parts[1]==='extensions'?'extensions':!id&&parts[0]==='lieux'?'places':'home';
   // « À propos », a page of every brick's menu (socle 1.22).
   if(parts[0]==='a-propos'&&!parts[1]){this.page='about';this.editing=false;this.draft=undefined;this.view=undefined;return;}
-  if(this.page==='extensions'){this.editing=false;this.draft=undefined;this.view=undefined;void this.loadExtensions();return;}
+  if(this.page==='extensions'){this.extensionId=parts[0]==='extensions'?parts[1]??'':'';this.editing=false;this.draft=undefined;this.view=undefined;void this.loadExtensions();return;}
   const target=id;
   if(target&&parts[1]==='guide'&&(target==='nouveau'||this.places?.places.some(p=>p.entry_id===target))){this.guideFrom='home';await this.openGuide(target==='nouveau'?null:target,false);return;}
   if(target&&target!=='nouveau'&&parts[1]==='emplacement'&&this.places?.places.some(p=>p.entry_id===target)){await this.openQuiz(target,false);return;}
@@ -365,8 +364,14 @@ export class WeatherSetup extends LitElement {
    for(const change of changes){const reply=await this.ws<DraftReply>({type:'hestia_weather/panel/change',draft,change,entry_id:entryId});if(reply.error)throw new Error(reply.error);draft=reply.draft;view=reply.view;}
    await this.ws({type:'hestia_weather/panel/save',draft,entry_id:entryId,enabled:current.enabled});
    this.extViews=new Map(this.extViews).set(entryId,{draft,view,enabled:current.enabled});
-   this.saved=t('Enregistré : « {name} » redémarre avec ce changement.',{name:view.title});}
+   this.saved=t('Enregistré : « {name} » redémarre avec ce changement.',{name:view.title});
+   setTimeout(()=>void this.readPlaces(),1500);}
   catch(e){this.error=this.message(e);}finally{this.busy=false;}
+ }
+ /** What each source says, read again while a place restarts: every two seconds, a few times at most. */
+ private async readPlaces(tries=10){
+  try{this.places=await this.ws<Places>({type:'hestia_weather/panel/places'});}catch{return;}
+  if(tries>0&&this.isConnected&&this.places.places.some(p=>!p.loaded&&!p.failed))setTimeout(()=>void this.readPlaces(tries-1),2000);
  }
  /** Links a place to a Hestia-FB brick or unlinks it: the brick saves it, then both pages read it back. */
  private async link(entryId:string,brick:string,enabled:boolean){
@@ -377,38 +382,42 @@ export class WeatherSetup extends LitElement {
    const v=this.extViews.get(entryId);if(v)this.extViews=new Map(this.extViews).set(entryId,{...v,view:{...v.view,official:reply.official}});}
   catch(e){this.error=this.message(e);}finally{this.busy=false;}
  }
+ /** What the Extensions page needs (extensions.ts): the places with their saved settings, and what a switch or a link does. */
+ private extContext():ExtContext{
+  const places=(this.places?.places??[]).map(p=>({p,v:this.extViews.get(p.entry_id)?.view})).filter((x):x is {p:Place;v:View}=>!!x.v);
+  return {places,country:this.hass?.config?.country,busy:this.busy,version:domain=>this.extVersion(domain),
+   use:(entryId,changes)=>void this.usePlace(entryId,changes),settings:(entryId,stage)=>void this.open(entryId,stage),
+   open:id=>{this.saved='';this.error='';this.path(id?'extensions/'+id:'extensions');void this.updateComplete.then(()=>this.top());}};
+ }
+ private versions:Record<string,string|null>={};
+ /** An integration's version, asked once: Home Assistant knows it, Weather does not. */
+ private extVersion(domain:string){
+  if(domain&&!(domain in this.versions)){this.versions[domain]=null;
+   void this.hass?.callWS<{version?:string}>({type:'manifest/get',integration:domain}).then(m=>{this.versions[domain]=m?.version??null;this.requestUpdate();}).catch(()=>{});}
+  return this.versions[domain];
+ }
  private extensionsPage(){
-  const places=this.places?.places??[],several=places.length>1,views=places.map(p=>({p,v:this.extViews.get(p.entry_id)})).filter((x):x is {p:Place;v:{draft:Sources;view:View;enabled:string[]}}=>!!x.v);
-  const forPlace=(named:string,here:string,name:string,p:Place)=>several?t(named,{name,place:p.title}):t(here,{name});
-  const officials=views.flatMap(({v})=>v.view.official??[]).filter((o,i,a)=>a.findIndex(x=>x.id===o.id)===i);
-  const thirds=views.flatMap(({v})=>v.view.in_draft??v.view.extensions??[]).filter((e,i,a)=>a.findIndex(x=>x.id===e.id)===i);
-  const install=(url:string,integration?:string)=>url.startsWith('https://github.com/')?html`<a href=${hacsUrl(url)} target="_blank" rel="noreferrer">${t('Installer avec HACS')}</a>`
-   :html`<a href=${'https://my.home-assistant.io/redirect/config_flow_start/?domain='+integration} target="_blank" rel="noreferrer">${t('Ajouter')}</a>`;
-  // One line per extension, as in Confort (socle 1.21): what it is for, then its switch, or the one thing to do.
-  // With several places, one switch per place under it.
-  // A young extension Weather already reads says so beside its name: its sensors may still change.
-  const rows=(name:string,use:string,sub:string|undefined,switches:{label:string;checked:boolean;disabled:boolean;set:(on:boolean)=>void}[],value:unknown,beta=false)=>{
-   const one=switches.length===1?switches[0]:undefined;
-   return [listRow({name,label:beta?html`${name} <span class="nk-pill todo">${t('Bêta')}</span>`:name,sub:[use,sub].filter(Boolean).join(' · ')||undefined,value:one?toggle(one.label,one.checked,one.set,one.disabled):value}),
-    ...(switches.length>1?switches.map(sw=>listRow({label:sw.label,value:toggle(sw.label,sw.checked,sw.set,sw.disabled)})):[])];};
-  return html`<main>${pageHead({title:t('Extensions'),subtitle:t('Les autres briques Hestia-FB et les intégrations que Météo lit. Un changement s’enregistre tout de suite : le lieu redémarre.')})}
-   ${this.saved?html`<p class="notice" role="status">${this.saved}</p>`:nothing}${this.error?html`<p class="notice error" role="alert">${this.error}</p>`:nothing}
-   ${!places.length?html`<p class="muted">${t('Ajoutez d’abord un lieu.')}</p>`:!views.length?html`<p class="muted" role="status">${t('Lecture des extensions…')}</p>`:html`
-   ${officials.length?listSection(t('Briques Hestia-FB'),officials.flatMap(o=>rows(o.name,o.description,!o.installed?undefined:!o.switchable?t('Mettez à jour Hestia Confort pour régler la liaison d’ici.'):undefined,
-     o.installed&&o.switchable?views.map(({p,v})=>({label:forPlace(fr('Donner à {name} le dehors de « {place} »'),fr('Donner à {name} le dehors de ce lieu'),o.name,p),checked:!!(v.view.official??[]).find(x=>x.id===o.id)?.linked,disabled:this.busy,set:(on:boolean)=>void this.link(p.entry_id,o.id,on)})):[],
-     o.installed?undefined:install(o.url)))):nothing}
-   ${extensionGroups(thirds).map(g=>listSection(g.label,g.items.flatMap(e=>{
-    // Each place reads its own state of this extension (Atmo France: one theme at a time).
-    const mine=views.map(({p,v})=>({p,v,e:extensionGroups(v.view.in_draft??v.view.extensions??[]).flatMap(x=>x.items).find(x=>x.id===e.id)})).filter((x):x is {p:Place;v:{draft:Sources;view:View;enabled:string[]};e:Extension}=>!!x.e);
-    const used=mine.filter(x=>x.e.configured);
-    const switches=mine.map(x=>({p:x.p,sw:extensionSwitch(x.e,x.v.view)})).filter(x=>x.sw.shown).map(({p,sw})=>({label:forPlace(fr('Utiliser {name} pour « {place} »'),fr('Utiliser {name} pour ce lieu'),e.name,p),checked:sw.checked,disabled:this.busy||!sw.checked&&!sw.available,set:(on:boolean)=>void this.usePlace(p.entry_id,on?sw.on:sw.off)}));
-    const detail=e.online?(several?mine.map(x=>`${x.p.title} : ${x.e.detail??''}`).join(' · '):mine[0]?.e.detail??''):e.id==='meteo_france'?t('Obligatoire : les prévisions et la vigilance du lieu.'):'';
-    const value=e.online?html`<a href=${e.url} target="_blank" rel="noreferrer">${t('En savoir plus')}</a>`:!e.installed?install(e.url,e.integration)
-     :used.length===1?html`<button type="button" class="nk-reset-s" ?disabled=${this.busy} @click=${()=>void this.open(used[0].p.entry_id,e.stage)}>${t('Régler')}</button>`:undefined;
-    return rows(e.name,e.description,detail||undefined,switches,value,!!e.beta);})))}
+  const places=this.places?.places??[],c=this.extContext(),several=places.length>1;
+  const notices=html`${this.saved?html`<p class="notice" role="status">${this.saved}</p>`:nothing}${this.error?html`<p class="notice error" role="alert">${this.error}</p>`:nothing}`;
+  const busy=this.busy?html`<p class="busy" role="status">${t('Un instant…')}</p>`:nothing;
+  if(this.extensionId&&c.places.length)return html`<main>${extensionPage(c,this.extensionId,notices)}</main>${busy}`;
+  const officials=c.places.flatMap(({v})=>v.official??[]).filter((o,i,a)=>a.findIndex(x=>x.id===o.id)===i);
+  // Hestia Confort keeps the link: one switch, or one per place.
+  const brick=(o:Official)=>{
+   const links=o.installed&&o.switchable?c.places.map(({p,v})=>({label:several?t('Donner à {name} le dehors de « {place} »',{name:o.name,place:p.title}):t('Donner à {name} le dehors de ce lieu',{name:o.name}),
+    on:!!(v.official??[]).find(x=>x.id===o.id)?.linked,set:(on:boolean)=>void this.link(p.entry_id,o.id,on)})):[],one=links.length===1?links[0]:undefined;
+   return [listRow({name:o.name,label:o.name,sub:o.installed&&!o.switchable?`${o.description} ${t('Mettez à jour Hestia Confort pour régler la liaison d’ici.')}`:o.description,
+     value:one?toggle(one.label,one.on,one.set,this.busy):o.installed?undefined:html`<a href=${hacsUrl(o.url)} target="_blank" rel="noreferrer">${t('Installer avec HACS')}</a>`}),
+    ...(links.length>1?links.map(l=>listRow({label:l.label,value:toggle(l.label,l.on,l.set,this.busy)})):[])];};
+  return html`<main>${pageHead({title:t('Extensions'),subtitle:several||!places.length?t('Ce que Météo lit. Touchez une ligne pour savoir ce qu’elle apporte. Météo lit seulement : il n’envoie d’ordre à aucune.')
+     :t('Ce que Météo lit pour « {place} ». Touchez une ligne pour savoir ce qu’elle apporte. Météo lit seulement : il n’envoie d’ordre à aucune.',{place:places[0].title})})}
+   ${notices}
+   ${!places.length?html`<p class="muted">${t('Ajoutez d’abord un lieu.')}</p>`:!c.places.length?html`<p class="muted" role="status">${t('Lecture des extensions…')}</p>`:html`
+   ${extensionList(c)}
+   ${officials.length?listSection(t('Briques Hestia-FB'),officials.flatMap(brick)):nothing}
    ${detectedFrame({brick:t('Météo'),repository,version:places[0]?.health.technical?.integration??'',rows:this.places?.others??[]})}
    <button class="link" ?disabled=${this.busy} @click=${()=>void this.loadExtensions()}>${t('Actualiser la détection')}</button>`}
-  </main>${this.busy?html`<p class="busy" role="status">${t('Un instant…')}</p>`:nothing}`;
+  </main>${busy}`;
  }
  private recap(v:View){return html`${this.recapSections(v)}${this.bottom()}`;}
  /** What the place will be, in one list, then what to know: the last tab of a new place, and the last screen of the guide. */

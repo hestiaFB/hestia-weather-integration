@@ -88,6 +88,14 @@ class ShadeMixin:
         s = self.settings
         return bool(s.solar_radiation_entity or s.temperature_entity or s.wind_speed_entity or s.rain_total_entity or s.daily_rain_entity)
 
+    def compared_at(self) -> datetime | None:
+        """When the station was last compared with Open-Meteo, at night; None without a sensor to compare, or before the first time."""
+        kept = (self.place_learned or {}).get("learned_at") if self._learns() else None
+        return dt_util.parse_datetime(kept) if kept else None
+
+    def compares_station(self) -> bool:
+        return self._learns()
+
     async def _load_shade(self) -> None:
         """The shade and the station's trust kept, then learned again when the last night is a day old. Nothing to learn
         from without a sensor."""

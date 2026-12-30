@@ -7,7 +7,9 @@ import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
 const temp=await mkdtemp(join(tmpdir(),'hestia-weather-'));
 await build({entryPoints:['model.ts'],bundle:true,platform:'node',format:'esm',outfile:join(temp,'model.mjs')});
-const {provenance,grouped,enabledKeys,entityLine,sameSet,extensionGroups,extensionSwitch}=await import(pathToFileURL(join(temp,'model.mjs')));
+await build({entryPoints:['extensions-info.ts'],bundle:true,platform:'node',format:'esm',outfile:join(temp,'info.mjs')});
+const {EXT_INFO}=await import(pathToFileURL(join(temp,'info.mjs')));
+const {provenance,grouped,enabledKeys,entityLine,sameSet,extensionGroups,extensionSwitch,abroad,advised}=await import(pathToFileURL(join(temp,'model.mjs')));
 after(()=>rm(temp,{recursive:true,force:true}));
 const sensor=(id,state='1')=>({id,name:id,state,available:true,missing:false});
 
@@ -39,23 +41,23 @@ test('extensions group by use and Atmo keeps separate air and pollen configurati
  const shared={installed:true,configured:true,stage:2,field:'',description:'',name:'Atmo France'};
  const groups=extensionGroups([{...shared,id:'meteo_france',stage:0,weather_service:true},{...shared,id:'atmo',air_configured:true,pollen_configured:false},{...shared,id:'waqi'},
   {...shared,id:'polleninformation',stage:3},{...shared,id:'vigieau',stage:6},{...shared,id:'blitzortung',stage:0}]);
- assert.deepEqual(groups.map(g=>g.label),['Sources météo','Qualité de l’air','Pollens','Eau et jardin','Orages et éclairs']);
+ assert.deepEqual(groups.map(g=>g.label),['Prévisions','Air','Pollens','Alertes autour de chez vous']);
  assert.equal(groups[1].items[0].configured,true);
  assert.equal(groups[2].items[0].configured,false);
  assert.equal(groups[2].items[0].stage,3);
  assert.notEqual(groups[1].items[0].id,groups[2].items[0].id);
 });
 
-test('PyroVeille and CrueVeille sit together under fires and floods, and their switch sets their sensor',()=>{
+test('PyroVeille and CrueVeille sit together under the alerts around the home, after the storms, and their switch sets their sensor',()=>{
  const ext=(id,extra={})=>({id,name:id,description:'',installed:true,configured:false,stage:0,field:'',url:'',integration:id,install:'',...extra});
  const groups=extensionGroups([ext('blitzortung'),ext('pyroveille',{field:'fire_entity'}),ext('crueveille',{field:'river_entity',beta:true})]);
- const risks=groups.find(g=>g.key==='risks');
- assert.deepEqual([risks.label,risks.items.map(e=>e.id)],['Feux et crues',['pyroveille','crueveille']]);
- assert.equal(risks.items[1].beta,true);
+ const risks=groups.find(g=>g.key==='around');
+ assert.deepEqual([risks.label,risks.items.map(e=>e.id)],['Alertes autour de chez vous',['blitzortung','pyroveille','crueveille']]);
+ assert.equal(risks.items[2].beta,true);
  const view={air:{value:'none',sources:[]},pollen:{value:'none',sources:[]},
   prevision:{fields:[{key:'fire_entity',value:'',options:[sensor('binary_sensor.fire')],better:null},{key:'river_entity',value:'binary_sensor.flood',options:[sensor('binary_sensor.flood')],better:null}]}};
- assert.deepEqual(extensionSwitch(risks.items[0],view).on,[{op:'set',key:'fire_entity',value:'binary_sensor.fire'}]);
- assert.deepEqual(extensionSwitch(risks.items[1],{...view}).off,[{op:'set',key:'river_entity',value:''}]);
+ assert.deepEqual(extensionSwitch(risks.items[1],view).on,[{op:'set',key:'fire_entity',value:'binary_sensor.fire'}]);
+ assert.deepEqual(extensionSwitch(risks.items[2],{...view}).off,[{op:'set',key:'river_entity',value:''}]);
 });
 
 test('an extension switch turns its source on or off in the draft, and Météo-France has none',()=>{
@@ -77,7 +79,7 @@ test('an extension switch turns its source on or off in the draft, and Météo-F
  const storm=extensionSwitch(ext('blitzortung',{field:'lightning_entity'}),view);
  assert.deepEqual([storm.available,storm.on],[true,[{op:'set',key:'lightning_entity',value:'sensor.strikes'}]]);
  assert.equal(extensionSwitch(ext('meteo_france',{field:'weather_entity',configured:true,weather_service:true}),view).shown,false);
- // Pirate Weather is a weather service too: chosen in « Sources météo », never switched off.
+ // Pirate Weather is a weather service too: chosen in « Prévisions », never switched off.
  assert.equal(extensionSwitch(ext('pirateweather',{field:'weather_entity',configured:true,weather_service:true}),view).shown,false);
  assert.deepEqual(extensionGroups([ext('pirateweather',{stage:0,weather_service:true}),ext('meteo_france',{stage:0,weather_service:true})]).map(g=>[g.key,g.items.map(e=>e.id)]),[['weather',['pirateweather','meteo_france']]]);
  assert.equal(extensionSwitch(ext('vigieau',{installed:false,field:'water_restriction_entity'}),view).shown,false);
@@ -90,4 +92,13 @@ test('Open-Meteo, asked directly, sits with the weather sources and its switch a
  const on=extensionSwitch(meteo,view);
  assert.deepEqual([on.shown,on.checked,on.available,on.uses,on.off],[true,true,true,['Pression à venir'],[{op:'set',key:'open_meteo_pressure',value:false}]]);
  assert.deepEqual(extensionSwitch({...meteo,configured:false},view).on,[{op:'set',key:'open_meteo_pressure',value:true}]);
+});
+
+test('what is for other countries is folded, and the official source is advised, by the country of the home',()=>{
+ const {irm_kmi,atmo,waqi,blitzortung}=EXT_INFO;
+ assert.deepEqual([irm_kmi,atmo,waqi,blitzortung].map(i=>abroad(i,'FR')),[true,false,false,false]);
+ assert.deepEqual([irm_kmi,atmo].map(i=>abroad(i,'BE')),[false,true]);
+ assert.equal(abroad(irm_kmi,null),false);                       // country unknown: nothing is folded
+ assert.deepEqual(['atmo-air','atmo-pollen','waqi'].map(id=>advised(id,'FR')),[true,true,false]);
+ assert.deepEqual([advised('irm_kmi','LU'),advised('swiss_pollen','CH'),advised('atmo-air','DE'),advised('atmo-air',undefined)],[true,true,false,false]);
 });

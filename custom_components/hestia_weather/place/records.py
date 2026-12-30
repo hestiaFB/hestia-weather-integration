@@ -102,6 +102,10 @@ class RecordsMixin:
         return any(e.unique_id in wanted and e.disabled_by is None
                    for e in er.async_entries_for_config_entry(er.async_get(self.hass), entry_id))
 
+    def follows_place_records(self) -> bool:
+        """The place's records since 1940 are read: Open-Meteo's archive is asked for them."""
+        return self._wanted(PLACE_KEYS)
+
     def _today(self) -> date:
         return dt_util.now().date()
 
