@@ -1,10 +1,10 @@
-// Hestia-FB shared panel (socle v1.28): header, tabs and the home page listing every Hestia-FB brick.
+// Hestia-FB shared panel (socle v1.30): header, tabs and the home page listing every Hestia-FB brick.
 // Copied unchanged into each brick from hestia-ecosysteme/socle/ (see ECOSYSTEME.md § 8).
 import {LitElement,html,css,nothing,type PropertyValues} from 'lit';
 import {frame,hubStyles,modernStyles,hubIcon,line,motion,type NkLine} from './ui';
 import {t,fr,setLanguage,wordsReady} from './i18n';
 
-export const ELEMENT='hestia-socle-1-28';
+export const ELEMENT='hestia-socle-1-30';
 // « Ma maison » (socle 1.25), its own piece loaded when the page opens, under a name of this copy's version.
 export const HOME_ELEMENT=ELEMENT.replace('socle','maison');
 // The words of the bricks' own menus (socle 1.20), known before any brick's page is loaded.
@@ -16,7 +16,7 @@ export const BASE='/hestia';
 const logo=(id:string)=>html`<svg class="nk-logo" viewBox="0 0 200 200" aria-hidden="true"><defs><linearGradient id=${id} gradientUnits="userSpaceOnUse" x1="30" y1="30" x2="170" y2="170"><stop offset="0" stop-color="#F3A683"/><stop offset="0.5" stop-color="#B49BE0"/><stop offset="1" stop-color="#5E9BD8"/></linearGradient></defs><path d="M92.04 59.78L93.73 50.39L106.27 50.39L107.96 59.78A41 41 0 0 1 119.75 64.07L119.75 64.07L127.09 57.97L136.69 66.03L131.95 74.31A41 41 0 0 1 138.23 85.17L138.23 85.17L147.76 85.21L149.94 97.56L140.99 100.86A41 41 0 0 1 138.81 113.21L138.81 113.21L146.09 119.38L139.83 130.23L130.85 127.01A41 41 0 0 1 121.24 135.07L121.24 135.07L122.85 144.47L111.08 148.76L106.27 140.52A41 41 0 0 1 93.73 140.52L93.73 140.52L88.92 148.76L77.15 144.47L78.76 135.07A41 41 0 0 1 69.15 127.01L69.15 127.01L60.17 130.23L53.91 119.38L61.19 113.21A41 41 0 0 1 59.01 100.86L59.01 100.86L50.06 97.56L52.24 85.21L61.77 85.17A41 41 0 0 1 68.05 74.31L68.05 74.31L63.31 66.03L72.91 57.97L80.25 64.07A41 41 0 0 1 92.04 59.78Z" fill="none" stroke="url(#${id})" stroke-width="6" stroke-linejoin="round"/><path d="M82 114.5 V84 M118 116 V85.5 M82 100 H118" fill="none" stroke="url(#${id})" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><circle cx="82" cy="121" r="5" fill="none" stroke="url(#${id})" stroke-width="4.5"/><circle cx="118" cy="79" r="5" fill="none" stroke="url(#${id})" stroke-width="4.5"/><path d="M100 43 V30" stroke="url(#${id})" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="100" cy="24" r="5.5" fill="none" stroke="url(#${id})" stroke-width="4"/><path d="M141 59 L150 50 H158" stroke="url(#${id})" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="164" cy="50" r="5.5" fill="none" stroke="url(#${id})" stroke-width="4"/><path d="M157 100 H170" stroke="url(#${id})" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="176" cy="100" r="5.5" fill="none" stroke="url(#${id})" stroke-width="4"/><path d="M141 141 L150 150 V158" stroke="url(#${id})" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="150" cy="164" r="5.5" fill="none" stroke="url(#${id})" stroke-width="4"/><path d="M100 157 V170" stroke="url(#${id})" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="100" cy="176" r="5.5" fill="none" stroke="url(#${id})" stroke-width="4"/><path d="M59 141 L50 150 H42" stroke="url(#${id})" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="36" cy="150" r="5.5" fill="none" stroke="url(#${id})" stroke-width="4"/><path d="M43 100 H30" stroke="url(#${id})" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="24" cy="100" r="5.5" fill="none" stroke="url(#${id})" stroke-width="4"/><path d="M59 59 L50 50 V42" stroke="url(#${id})" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="50" cy="36" r="5.5" fill="none" stroke="url(#${id})" stroke-width="4"/></svg>`;
 type Level='ok'|'action'|'unknown';
 export interface BrickStatus {level:Level;summary:string;details:string[];links:string[]}
-export interface Brick {domain:string;name:string;slug:string;version:string;icon:string;module_url:string;element:string;status:BrickStatus;tab?:string|null;navigation?:number|null;menu?:string[][]|null}
+export interface Brick {domain:string;name:string;slug:string;version:string;icon:string;module_url:string;element:string;status:BrickStatus;tab?:string|null;navigation?:number|null;menu?:string[][]|null;complement_of?:string|null}
 export interface Other {domain:string;name:string;pitch:string;url:string;installed:boolean;settings_path:string}
 // What one brick says about its move to the Hestia name (socle 1.16, domain_migration.async_status and the brick's own lines).
 export interface Migration {domain:string;state:'done'|'running'|'failed';entries:number;entities:number;devices:number;stores:number;
@@ -37,6 +37,11 @@ export function splitPath(path:string|undefined):[string,string]{
 export function shortName(name:string){return name.replace(/^Hestia /,'');}
 // The tab's name: its own (since socle 1.1, « Météo » for Hestia Weather), else the brick's without « Hestia-FB ».
 export function tabName(b:{name:string;tab?:string|null;navigation?:number|null}){return t(b.tab||shortName(b.name));}
+// The bricks and what only adds to one of them (socle 1.29, `complement_of`): Weather first, as everywhere.
+export function sortBricks<T extends {domain:string;slug:string;complement_of?:string|null}>(all:T[]):{bricks:T[];complements:T[];of:(b:T)=>T[];alone:T[]}{
+ const bricks=all.filter(b=>!b.complement_of).sort((a,b)=>(a.slug==='meteo'?-1:b.slug==='meteo'?1:0)),complements=all.filter(b=>b.complement_of);
+ return {bricks,complements,of:b=>complements.filter(c=>c.complement_of===b.domain),alone:complements.filter(c=>!bricks.some(b=>b.domain===c.complement_of))};
+}
 // The door's icon (socle 1.24): one per known brick, the house for any other.
 const doorIcon:Record<string,string>={meteo:'weather',confort:'temperature',energie:'energy'};
 // « 8 pièces suivies » → ["8","pièces suivies"]; « 75 € depuis le 1er novembre » → ["75 €","depuis le 1er novembre"].
@@ -232,7 +237,7 @@ export class HestiaShell extends LitElement {
   // While the move runs, the page reads it again every 5 seconds.
   if(o.migration?.some(m=>m.state==='running')&&!this.migrationTimer)this.migrationTimer=window.setTimeout(()=>{this.migrationTimer=0;void this.load();},5000);
   // Socle 1.24: each brick is a door (« Trois portes », chosen by Frank on 20 November): its colour, its icon, its key figure.
-  const bricks=[...o.bricks].sort((a,b)=>(a.slug==='meteo'?-1:b.slug==='meteo'?1:0));const allOk=bricks.every(b=>b.status.level==='ok');
+  const {bricks,complements}=sortBricks(o.bricks);const allOk=bricks.every(b=>b.status.level==='ok');
   const linked=bricks.length>1&&bricks.some(b=>b.status.links.length);
   return html`<main><div class="nk-home-head nk-doors-head"><div><h1>${t('Votre logement, connecté')}</h1><p>${allOk?t('Tout est suivi, rien à régler.'):t('Vos briques Hestia-FB et les points à compléter, au même endroit.')}</p></div>
    ${linked?html`<p class="nk-net" aria-label=${t('Vos briques sont reliées entre elles')}>${bricks.map((b,i)=>html`${i?html`<span class="nk-net-line"></span>`:nothing}<span class="nk-net-node" data-slug=${b.slug}>${tabName(b)}</span>`)}</p>`:nothing}</div>${this.migration()}${this.homeInvite()}<div class="nk-doors">
@@ -242,7 +247,9 @@ export class HestiaShell extends LitElement {
     ${b.status.details.length?html`<ul>${b.status.details.map(d=>html`<li>${d}</li>`)}</ul>`:nothing}
     <p class="nk-door-state"><span class="nk-door-pill">${t(levelText[b.status.level])}</span><span class="nk-door-version">${t('Version {version}',{version:b.version})}</span></p>
     <button class="nk-door-open" @click=${()=>this.go(b.slug)}>${t('Ouvrir {tab}',{tab:tabName(b)})}${hubIcon('next')}</button></section>`;})}
-   </div>${o.others.length?html`${frame(t('À découvrir'),html`${o.others.map(x=>html`<section class="other"><div><h3>${t(x.name)}</h3><p class="muted">${x.installed?t('Installée. Ses réglages restent dans Paramètres, en attendant qu’elle rejoigne ce panneau.'):t(x.pitch)}</p></div>
+   </div>${complements.length?frame(t('Compléments'),html`${complements.map(c=>{const parent=bricks.find(b=>b.domain===c.complement_of);return html`<section class="other" data-slug=${c.slug}><div><h3>${t(c.name)}</h3>
+    <p class="muted">${parent?t('Un complément de {tab}.',{tab:tabName(parent)})+' ':nothing}${c.status.summary}</p>${c.status.details.map(d=>html`<p class="muted">${d}</p>`)}</div>
+    <button @click=${()=>this.go(c.slug)}>${t('Ouvrir')}</button></section>`;})}`):nothing}${o.others.length?html`${frame(t('À découvrir'),html`${o.others.map(x=>html`<section class="other"><div><h3>${t(x.name)}</h3><p class="muted">${x.installed?t('Installée. Ses réglages restent dans Paramètres, en attendant qu’elle rejoigne ce panneau.'):t(x.pitch)}</p></div>
     ${x.installed?html`<a class="button" href=${x.settings_path}>${t('Ouvrir ses réglages')}</a>`:html`<a class="button" href=${x.url} target="_blank" rel="noreferrer">${t('Voir')}</a>`}</section>`)}`)}`:nothing}
    </main>`;}
  // A group folds to its title (socle 1.21) when it is not the open brick's: the menu shows the current path first.
@@ -257,13 +264,16 @@ export class HestiaShell extends LitElement {
   // The phone bar (socle 1.21): ☰ opens Home Assistant's menu, as on every other panel; the title says where you are
   // and opens the Hestia-FB menu.
   const here=o?.bricks.find(b=>b.slug===active);
+  // A complement (socle 1.29) is one link in its brick's group; without that brick, in a group of its own.
+  const sorted=sortBricks(o?.bricks??[]),link=(c:Brick)=>[c.slug,c.name,'picture'];
   return html`<div class="mobile-bar"><button class="icon" aria-label=${t('Ouvrir le menu Home Assistant')} @click=${()=>this.menu()}>${hubIcon('menu')}</button>
     <button class="nk-where" aria-label=${t('Ouvrir la navigation Hestia-FB')} aria-expanded=${String(this.menuOpen)} @click=${()=>this.setMenu(!this.menuOpen)}>${logo('nk-logo-bar')}<strong>${here?tabName(here):'Hestia-FB'}</strong>${hubIcon('down')}</button></div>
    <button class=${'backdrop'+(this.menuOpen?' open':'')} tabindex="-1" aria-hidden="true" @click=${()=>this.setMenu(false)}></button>
    <aside class=${this.menuOpen?'open':''} aria-label=${t('Navigation Hestia-FB')} @pointerdown=${this.dragStart} @pointermove=${this.dragMove} @pointerup=${this.dragEnd} @pointercancel=${this.dragEnd}
     @keydown=${(e:KeyboardEvent)=>{if(e.key==='Escape')this.setMenu(false,true);}}><div class="brand">${logo('nk-logo-menu')}<strong>Hestia-FB</strong><button class="icon" aria-label=${t('Ouvrir le menu Home Assistant')} @click=${()=>this.menu()}>${hubIcon('menu')}</button></div>
     ${this.navGroup(fr('Accueil Hestia-FB'),[['',fr('Vue d’ensemble'),'home'],['maison',fr('Ma maison'),'home'],['reglages',fr('Réglages'),'settings']])}
-    ${[...(o?.bricks??[])].sort((a,b)=>(a.slug==='meteo'?-1:b.slug==='meteo'?1:0)).map(b=>this.navGroup(tabName(b),b.menu?.length?b.menu.map(([path,label,icon])=>[b.slug+(path?'/'+path:''),label,icon]):((b.navigation??0)>=1&&b.slug==='confort'||(b.navigation??0)>=2&&b.slug==='meteo')?[[b.slug,fr('Accueil'),'home'],...(b.slug==='confort'&&(b.navigation??0)>=2?[[b.slug+'/bilan',fr('Bilan du logement'),'review']]:[]),[b.slug+'/reglages',fr('Réglages généraux'),'settings'],...((b.navigation??0)>=3?[[b.slug+'/extensions',fr('Extensions'),'extensions']]:[])]:b.navigation===1&&b.slug==='meteo'?[[b.slug,fr('Accueil'),'home'],[b.slug+'/sources',fr('Sources météo'),'weather'],[b.slug+'/station',fr('Station météo · capteurs locaux'),'temperature'],[b.slug+'/air',fr('Qualité de l’air'),'air'],[b.slug+'/pollens',fr('Pollens'),'pollen'],[b.slug+'/entites',fr('Entités'),'entities']]:[[b.slug,fr('Accueil'),'home']],b.slug===active?undefined:b.slug))}
+    ${sorted.bricks.map(b=>this.navGroup(tabName(b),[...(b.menu?.length?b.menu.map(([path,label,icon])=>[b.slug+(path?'/'+path:''),label,icon]):((b.navigation??0)>=1&&b.slug==='confort'||(b.navigation??0)>=2&&b.slug==='meteo')?[[b.slug,fr('Accueil'),'home'],...(b.slug==='confort'&&(b.navigation??0)>=2?[[b.slug+'/bilan',fr('Bilan du logement'),'review']]:[]),[b.slug+'/reglages',fr('Réglages généraux'),'settings'],...((b.navigation??0)>=3?[[b.slug+'/extensions',fr('Extensions'),'extensions']]:[])]:b.navigation===1&&b.slug==='meteo'?[[b.slug,fr('Accueil'),'home'],[b.slug+'/sources',fr('Sources météo'),'weather'],[b.slug+'/station',fr('Station météo · capteurs locaux'),'temperature'],[b.slug+'/air',fr('Qualité de l’air'),'air'],[b.slug+'/pollens',fr('Pollens'),'pollen'],[b.slug+'/entites',fr('Entités'),'entities']]:[[b.slug,fr('Accueil'),'home']]),...sorted.of(b).map(link)],b.slug===active||sorted.of(b).some(c=>c.slug===active)?undefined:b.slug))}
+    ${sorted.alone.length?this.navGroup(fr('Compléments'),sorted.alone.map(link)):nothing}
    </aside>
    <div class="content" ?inert=${this.menuOpen}>${this.error?html`<main><p class="notice" role="alert">${this.error}</p><button @click=${()=>{this.error='';void this.load();}}>${t('Réessayer')}</button></main>`
     :!o?html`<main><p class="muted" role="status">${t('Chargement…')}</p></main>`
