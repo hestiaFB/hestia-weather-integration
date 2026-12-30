@@ -29,24 +29,29 @@ SIMPLE = frozenset({"weather_entity", "location", "vigilance_entity", "season_en
                     "water_restriction_entity", "lightning_entity", "fire_entity", "river_entity",
                     "forecast_source", "station_history", "station_shade", "open_meteo_pressure", "pollen_risk_entity", *detection.STATION_FIELDS})
 RECOMMENDED = frozenset({"temperature_entity", "humidity_entity", "rain_rate_entity", "wind_gust_entity", "wind_bearing_entity"})
+# What each setting is for, written under its name (Frank, 30 December 2026).
+# The station's sensors have theirs in translations/, shared with Home Assistant's own assistant (field_use).
+USE = {
+    "weather_entity": N_("Donne toutes les prévisions. C’est le seul réglage obligatoire."),
+    "vigilance_entity": N_("Ajoute les alertes officielles à celles que calcule Hestia-FB."),
+    "season_entity": N_("La saison affichée sur la carte. Sans capteur, elle suit la date."),
+    "water_restriction_entity": N_("Affiche les restrictions d’eau de votre commune, avec les alertes."),
+    "lightning_entity": N_("Affiche les éclairs détectés. À moins de 30 km, le capteur Orage s’allume."),
+    "fire_entity": N_("Affiche les feux signalés autour de chez vous, et dit si le vent pousse leur fumée vers la maison."),
+    "river_entity": N_("Affiche la hauteur de la rivière, sa montée et les seuils que vous avez réglés."),
+    "sun_entity": N_("Dit s’il fait jour ou nuit. Vide : le soleil de Home Assistant."),
+    "sun_elevation_entity": N_("La hauteur du soleil, pour le jour, la nuit et le ressenti. Vide : celle de Home Assistant."),
+    "pollen_risk_entity": N_("Le niveau général affiché avec les pollens, en plus de celui de chaque espèce."),
+    "station_history": N_("Cumuls de pluie, tendance de la température et rafale du jour, quand la station ne les donne pas."),
+}
+# What to know before choosing, behind the ⓘ.
 HELP = {
     "weather_entity": N_("Les prévisions heure par heure et jour par jour, par exemple Météo-France ou MétéoSuisse. Une station facultative ajoute les mesures chez vous."),
-    "vigilance_entity": N_("Les alertes officielles de Météo-France ou de MétéoSuisse s’ajoutent à celles que calcule Hestia-FB."),
-    "season_entity": N_("Sans capteur, la saison suit la date."),
-    "water_restriction_entity": N_("Les restrictions d’eau de votre commune, avec l’intégration Vigieau (HACS). Choisissez la zone de l’eau du robinet (AEP)."),
-    "lightning_entity": N_("Les éclairs détectés autour de chez vous, avec l’intégration Blitzortung (HACS). À moins de 30 km, le capteur Orage s’allume."),
-    "fire_entity": N_("Les feux signalés autour de chez vous sur la carte FeuxDeForet, avec l’intégration PyroVeille (HACS). Hestia-FB dit aussi si le vent pousse la fumée vers la maison."),
-    "river_entity": N_("La rivière à la station Vigicrues la plus proche, avec l’intégration CrueVeille (HACS, bêta) : hauteur, montée, et les seuils que vous y avez réglés."),
-    "temperature_entity": N_("La température dehors, à l’ombre."),
-    "rain_rate_entity": N_("Dit s’il pleut maintenant (mm/h). Un cumul de la journée ne le dit pas."),
-    "wind_gust_entity": N_("Les pointes de vent : elles déclenchent l’alerte de vent fort."),
-    "wind_bearing_entity": N_("D’où vient le vent, en degrés."),
-    "station_history": N_("Cumuls de pluie, tendance de la température et rafale du jour, quand la station ne les donne pas."),
-    "station_shade": N_("Une maison ou un arbre cache parfois le soleil au capteur de la station. Hestia-FB l’apprend chaque nuit ; dites-le ici pour qu’il s’en serve dès maintenant."),
+    "water_restriction_entity": N_("Avec l’intégration Vigieau (HACS). Choisissez la zone de l’eau du robinet (AEP)."),
+    "lightning_entity": N_("Avec l’intégration Blitzortung (HACS) : son capteur de distance."),
+    "fire_entity": N_("Avec l’intégration PyroVeille (HACS), qui lit la carte FeuxDeForet."),
+    "river_entity": N_("Avec l’intégration CrueVeille (HACS, bêta), qui lit la station Vigicrues la plus proche."),
 }
-# When the station is in the shade, as the household says (engine/station_shade.py DECLARED).
-SHADES = (("", N_("Je ne sais pas")), ("never", N_("Plein soleil")), ("morning", N_("À l’ombre le matin")), ("afternoon", N_("À l’ombre l’après-midi")),
-          ("always", N_("Presque toujours à l’ombre")))
 # Where the station stands (docs/STATION-EMPLACEMENT.md): the answers each question takes; "" is « Je ne sais pas ».
 PLACE = {"station_side": station_place.PLACES, "station_wall": station_place.WALLS, "station_height": station_place.HEIGHTS,
          "station_ground": station_place.GROUNDS, "station_shade": station_place.SHADES, "rain_gauge_shelter": station_place.GAUGES}
@@ -94,6 +99,16 @@ def field_label(field: str) -> str:
         if field in section["data"]:
             return str(section["data"][field])
     return field
+
+
+def field_use(field: str) -> str:
+    """What a setting is for, in one short sentence."""
+    if field in USE:
+        return t(USE[field])
+    for section in _translations()["options"]["step"]["station_sensors"]["sections"].values():
+        if field in section["data"]:
+            return str(section["data_description"][field])
+    return ""
 
 
 def entity_label(key: str) -> tuple[str, str]:
@@ -306,7 +321,7 @@ class Draft(_SourceSteps):
             warning = (t("Ce capteur n’existe plus dans Home Assistant.") if entity["missing"]
                        else t("Ce capteur ne répond pas pour l’instant.") if not entity["available"] else "")
         allowed = sorted(set(ids) | ({value} if value else set()))
-        return {"key": key, "label": label, "help": t(HELP[key]) if key in HELP else "", "value": value, "entity": entity,
+        return {"key": key, "label": label, "use": field_use(key), "help": t(HELP[key]) if key in HELP else "", "value": value, "entity": entity,
                 "need": t("Obligatoire") if required else t("Conseillé") if key in RECOMMENDED else t("Facultatif"),
                 "options": [e for e in (self._entity(i, quiet) for i in allowed) if e], "warning": warning,
                 # Recognised by their name and measure: listed first, the others after.
@@ -350,11 +365,11 @@ class Draft(_SourceSteps):
                 self._field("river_entity", t("Rivière (CrueVeille, bêta)"), detection.river_candidates(states, registry)),
             ],
             "location": s.get("location") or "", "location_placeholder": self._title(),
-            "advanced": [
+            "advanced": [f for f in (
                 self._field("sun_entity", t("Soleil"), [st.entity_id for st in states if st.entity_id.startswith("sun.")]),
                 self._field("sun_elevation_entity", t("Hauteur du soleil"),
                             [st.entity_id for st in states if st.entity_id.startswith("sensor.") and detection.measurement_matches(st, "sun_elevation_entity")]),
-            ],
+            ) if not detection.needless(f["key"], s)],
             "forecast_source": s.get("forecast_source") or "",
         }
 
@@ -373,6 +388,8 @@ class Draft(_SourceSteps):
             fields = []
             for field in group:
                 value, found = s.get(field) or "", detection.candidates(states, field, registry, s, devices)
+                if detection.needless(field, s, found):
+                    continue
                 warning, better = "", ""
                 state = self.hass.states.get(value) if value else None
                 if state is not None and not detection.function_matches(state, field, registry.get(value)):
@@ -392,9 +409,7 @@ class Draft(_SourceSteps):
                 "devices": [{"value": NONE, "label": t("Aucun appareil — capteurs séparés")},
                             *(self._netatmo_devices(devices) if netatmo else detection.source_devices(states, registry, devices))],
                 "profile": t(detection.station_profile(states, registry, devices, s.get("station_device_id"))),
-                "history": bool(s.get("station_history", True)), "history_help": t(HELP["station_history"]), "groups": groups,
-                "shade": s.get("station_shade") or "", "shades": [{"value": v, "label": t(label)} for v, label in SHADES],
-                "shade_help": t(HELP["station_shade"]), "shade_learned": self._shade_learned(),
+                "history": bool(s.get("station_history", True)), "history_help": field_use("station_history"), "groups": groups,
                 "place": self._place_view() if model != NONE else None}
 
     def _place(self, key: str, value: Any) -> str:
@@ -442,16 +457,6 @@ class Draft(_SourceSteps):
         coordinator = getattr(self.entry, "runtime_data", None) if self.entry else None
         trust = coordinator.trust_view() if coordinator is not None and hasattr(coordinator, "trust_view") else {}
         return {"values": {k: s[k] for k in (*PLACE, "wind_shelter") if k in s}, "asked": station_place.asked(_settings(s), s), "trust": trust}
-
-    def _shade_learned(self) -> str:
-        """How much of the station's shade the nights have learned, for the line under the choice."""
-        coordinator = getattr(self.entry, "runtime_data", None) if self.entry else None
-        if coordinator is None or not hasattr(coordinator, "shade_view") or not coordinator.settings.solar_radiation_entity:
-            return ""
-        view = coordinator.shade_view()
-        if not view["learned"]:
-            return t("Pas encore apprise : il faut quelques heures de ciel clair.")
-        return t("{n} positions du soleil apprises sur {total}.", n=view["learned"], total=view["reachable"])
 
     @staticmethod
     def _netatmo_devices(devices: dict[str, dict[str, Any]]) -> list[dict[str, str]]:

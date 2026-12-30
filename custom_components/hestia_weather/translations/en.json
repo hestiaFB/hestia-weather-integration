@@ -75,6 +75,10 @@
             "data": {
               "temperature_entity": "Outdoor temperature",
               "humidity_entity": "Outdoor humidity"
+            },
+            "data_description": {
+              "temperature_entity": "In the shade. Used for the card, the feels-like and the heat and frost alerts.",
+              "humidity_entity": "Used for the feels-like, the fog and drying laundry."
             }
           },
           "station_rain": {
@@ -86,8 +90,16 @@
               "rain_24h_entity": "Rain over 24 h",
               "weekly_rain_entity": "Rain this week",
               "monthly_rain_entity": "Rain this month",
-              "yearly_rain_entity": "Rain this year",
-              "event_rain_entity": "Rain this event"
+              "yearly_rain_entity": "Rain this year"
+            },
+            "data_description": {
+              "rain_rate_entity": "Tells whether it is raining now (mm/h) and triggers the heavy rain alert. A daily total does not.",
+              "rain_total_entity": "Used to work out the rain of the day, week, month and year.",
+              "daily_rain_entity": "Today’s rain on the card. Without it, worked out from the total counter.",
+              "rain_24h_entity": "For the rain summary. Without it, worked out from the total counter.",
+              "weekly_rain_entity": "For the rain summary. Without it, worked out from the total counter.",
+              "monthly_rain_entity": "For the rain summary. Without it, worked out from the total counter.",
+              "yearly_rain_entity": "For the rain summary. Without it, worked out from the total counter."
             }
           },
           "station_wind": {
@@ -97,6 +109,12 @@
               "wind_gust_entity": "Gusts",
               "wind_bearing_entity": "Wind direction",
               "max_daily_gust_entity": "Strongest gust today"
+            },
+            "data_description": {
+              "wind_speed_entity": "Used for the feels-like and the wind shown on the card.",
+              "wind_gust_entity": "Wind peaks: they trigger the strong wind alert.",
+              "wind_bearing_entity": "Where the wind comes from, on the card. Hestia Confort uses it to open on the sheltered side.",
+              "max_daily_gust_entity": "The day’s strongest gust on the card. Without it, worked out from the gusts."
             }
           },
           "station_sun": {
@@ -105,6 +123,11 @@
               "illuminance_entity": "Illuminance",
               "uv_index_entity": "UV index",
               "solar_radiation_entity": "Solar radiation"
+            },
+            "data_description": {
+              "illuminance_entity": "Shown as a pill on the card. No calculation uses it.",
+              "uv_index_entity": "Triggers the UV alert and shows on the card.",
+              "solar_radiation_entity": "Measures the strength of the sun: used for the feels-like and to recognise a clear sky."
             }
           },
           "station_specific": {
@@ -113,6 +136,11 @@
               "pressure_entity": "Pressure",
               "dew_point_entity": "Dew point",
               "temperature_trend_entity": "Temperature trend"
+            },
+            "data_description": {
+              "pressure_entity": "Its trend tells the weather to come: a sharp fall means it is getting worse.",
+              "dew_point_entity": "Used for how humid it feels. Without it, worked out from temperature and humidity.",
+              "temperature_trend_entity": "Tells whether the temperature is rising or falling. Without it, worked out from the thermometer."
             }
           }
         }
@@ -239,6 +267,10 @@
             "data": {
               "temperature_entity": "Outdoor temperature",
               "humidity_entity": "Outdoor humidity"
+            },
+            "data_description": {
+              "temperature_entity": "In the shade. Used for the card, the feels-like and the heat and frost alerts.",
+              "humidity_entity": "Used for the feels-like, the fog and drying laundry."
             }
           },
           "station_rain": {
@@ -250,8 +282,16 @@
               "rain_24h_entity": "Rain over 24 h",
               "weekly_rain_entity": "Rain this week",
               "monthly_rain_entity": "Rain this month",
-              "yearly_rain_entity": "Rain this year",
-              "event_rain_entity": "Rain this event"
+              "yearly_rain_entity": "Rain this year"
+            },
+            "data_description": {
+              "rain_rate_entity": "Tells whether it is raining now (mm/h) and triggers the heavy rain alert. A daily total does not.",
+              "rain_total_entity": "Used to work out the rain of the day, week, month and year.",
+              "daily_rain_entity": "Today’s rain on the card. Without it, worked out from the total counter.",
+              "rain_24h_entity": "For the rain summary. Without it, worked out from the total counter.",
+              "weekly_rain_entity": "For the rain summary. Without it, worked out from the total counter.",
+              "monthly_rain_entity": "For the rain summary. Without it, worked out from the total counter.",
+              "yearly_rain_entity": "For the rain summary. Without it, worked out from the total counter."
             }
           },
           "station_wind": {
@@ -261,6 +301,12 @@
               "wind_gust_entity": "Gusts",
               "wind_bearing_entity": "Wind direction",
               "max_daily_gust_entity": "Strongest gust today"
+            },
+            "data_description": {
+              "wind_speed_entity": "Used for the feels-like and the wind shown on the card.",
+              "wind_gust_entity": "Wind peaks: they trigger the strong wind alert.",
+              "wind_bearing_entity": "Where the wind comes from, on the card. Hestia Confort uses it to open on the sheltered side.",
+              "max_daily_gust_entity": "The day’s strongest gust on the card. Without it, worked out from the gusts."
             }
           },
           "station_sun": {
@@ -269,6 +315,11 @@
               "illuminance_entity": "Illuminance",
               "uv_index_entity": "UV index",
               "solar_radiation_entity": "Solar radiation"
+            },
+            "data_description": {
+              "illuminance_entity": "Shown as a pill on the card. No calculation uses it.",
+              "uv_index_entity": "Triggers the UV alert and shows on the card.",
+              "solar_radiation_entity": "Measures the strength of the sun: used for the feels-like and to recognise a clear sky."
             }
           },
           "station_specific": {
@@ -277,6 +328,11 @@
               "pressure_entity": "Pressure",
               "dew_point_entity": "Dew point",
               "temperature_trend_entity": "Temperature trend"
+            },
+            "data_description": {
+              "pressure_entity": "Its trend tells the weather to come: a sharp fall means it is getting worse.",
+              "dew_point_entity": "Used for how humid it feels. Without it, worked out from temperature and humidity.",
+              "temperature_trend_entity": "Tells whether the temperature is rising or falling. Without it, worked out from the thermometer."
             }
           }
         }

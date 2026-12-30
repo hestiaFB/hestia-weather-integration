@@ -225,7 +225,7 @@ export class WeatherSetup extends LitElement {
    value:html`<a href=${e.installed?'/config/integrations':e.url} target="_blank" rel="noreferrer">${e.installed?t('Appareils et services'):t('Comment l’installer')}</a>`})];
  }
  private refreshSources(){return html`<button class="link" ?disabled=${this.busy} @click=${()=>void this.change({op:'redetect',value:'weather'})}>${t('Actualiser la détection')}</button>`;}
- /** One entity to choose: its name and state in the list, what to check under the label; the help behind its ⓘ. */
+ /** One entity to choose: its name and state in the list, under the label what it is for and what to check; how to get it behind its ⓘ. */
  private field(f:Field):TemplateResult{
   const origin=provenance(f.key,f.value,this.savedOptions,this.touched);
   const opt=(o:Entity)=>{const st=this.stateText(o);return html`<option value=${o.id} ?selected=${o.id===f.value}>${o.name}${st?` · ${st}`:''}</option>`;};
@@ -244,11 +244,13 @@ export class WeatherSetup extends LitElement {
    <option value="" ?selected=${!f.value}>${empty}</option>
    ${grouped(f).map(g=>g.label?html`<optgroup label=${g.label}>${g.options.map(opt)}</optgroup>`:g.options.map(opt))}</select>`;
   const missing=f.entity?.missing?t('{name} est introuvable.',{name:f.entity.name||f.entity.id}):'',warn=[missing,f.warning].filter(Boolean);
-  const sub=warn.length||origin||f.better?html`${warn.map(x=>html`<span class="warn">${x}</span> `)}${origin?html`<span>${origin}</span> `:nothing}${f.better?html`<button class="link" ?disabled=${this.busy} @click=${()=>this.set(f.key,f.better!.id)}>${t('Choisir « {name} » à la place',{name:f.better.name})}</button>`:nothing}`:undefined;
+  const check=warn.length||origin||f.better,sub=f.use||check?html`${f.use}${f.use&&check?html`<br>`:nothing}${warn.map(x=>html`<span class="warn">${x}</span> `)}${origin?html`<span>${origin}</span> `:nothing}${f.better?html`<button class="link" ?disabled=${this.busy} @click=${()=>this.set(f.key,f.better!.id)}>${t('Choisir « {name} » à la place',{name:f.better.name})}</button>`:nothing}`:undefined;
   return listRow({name:f.label,label:html`${f.label}${f.help?helpTip(f.label,f.help,''):nothing}`,sub,level:warn.length?'todo':undefined,value:select});
  }
- private textRow(key:string,label:string,value:string,placeholder:string,help?:string){
-  return listRow({name:label,label:html`${label}${help?helpTip(label,help,''):nothing}`,value:html`<input aria-label=${label} .value=${value} placeholder=${placeholder} ?disabled=${this.busy} @change=${(e:Event)=>this.set(key,(e.target as HTMLInputElement).value.trim())}>`});
+ /** A source with a sensor to choose or already chosen; without one, how to install it is said on its own line. */
+ private offered(f:Field|undefined){return f&&(f.value||f.options.length)?[this.field(f)]:[];}
+ private textRow(key:string,label:string,value:string,placeholder:string,use:string){
+  return listRow({name:label,label,sub:use,value:html`<input aria-label=${label} .value=${value} placeholder=${placeholder} ?disabled=${this.busy} @change=${(e:Event)=>this.set(key,(e.target as HTMLInputElement).value.trim())}>`});
  }
  private zoneRow(label:string,areas:Choice[],value:string,pick:(v:string)=>void,hint?:string){
   return listRow({name:label,label,sub:hint,value:html`<select aria-label=${label} ?disabled=${this.busy} @change=${(e:Event)=>pick((e.target as HTMLSelectElement).value)}>${areas.map(x=>html`<option value=${x.value} ?selected=${x.value===value}>${x.label}</option>`)}</select>`});
@@ -272,30 +274,40 @@ export class WeatherSetup extends LitElement {
  /** The alerts of the Sources tab: vigilance and season, storms, fires and floods (the water has its own tab). */
  private alertSections(v:View){const p=v.prevision,lightning=p.fields.find(f=>f.key==='lightning_entity'),fire=p.fields.find(f=>f.key==='fire_entity'),river=p.fields.find(f=>f.key==='river_entity');
   const ext=(id:string)=>v.extensions?.find(e=>e.id===id);
-  const risks=[...this.integrationRow(ext('pyroveille'),!!fire?.options.length),...(fire?[this.field(fire)]:[]),
-   ...this.integrationRow(ext('crueveille'),!!river?.options.length),...(river?[this.field(river)]:[])];
-  return html`${listSection(t('Alertes et saison'),p.fields.slice(1).filter(f=>!['water_restriction_entity','lightning_entity','fire_entity','river_entity'].includes(f.key)).map(f=>this.field(f)))}
-   ${listSection(t('Orages et éclairs'),[...this.integrationRow(ext('blitzortung'),!!lightning?.options.length),...(lightning?[this.field(lightning)]:[])])}
+  const risks=[...this.integrationRow(ext('pyroveille'),!!fire?.options.length),...this.offered(fire),
+   ...this.integrationRow(ext('crueveille'),!!river?.options.length),...this.offered(river)];
+  return html`${listSection(t('Alertes et saison'),p.fields.slice(1).filter(f=>!['water_restriction_entity','lightning_entity','fire_entity','river_entity'].includes(f.key)&&(f.key!=='season_entity'||this.offered(f).length)).map(f=>this.field(f)))}
+   ${listSection(t('Orages et éclairs'),[...this.integrationRow(ext('blitzortung'),!!lightning?.options.length),...this.offered(lightning)])}
    ${risks.length?listSection(t('Feux et crues'),risks):nothing}`;}
  /** « Où montrer les alertes » (issue #22): for each kind, everywhere, on the timeline only, or on no card. The cards apply it. */
  private placesSection(v:View){const a=v.alert_places;if(!a)return nothing;
-  return listSection(t('Où montrer les alertes'),a.kinds.map(k=>{const value=a.values[k.value]??'all';
-   return listRow({name:k.label,label:k.label,value:html`<select aria-label=${k.label} ?disabled=${this.busy} @change=${(e:Event)=>void this.change({op:'alert_place',key:k.value,value:(e.target as HTMLSelectElement).value})}>${a.choices.map(c=>html`<option value=${c.value} ?selected=${c.value===value}>${c.label}</option>`)}</select>`});}),
-   {help:html`<ul><li>${t('Partout : la frise, la Mini, la carte Alerte et la tuile.')}</li><li>${t('Frise seulement : l’alerte reste dans la frise, mais ne prend jamais la Mini ni la carte Alerte.')}</li><li>${t('Jamais : elle ne s’affiche sur aucune carte. Ses capteurs restent, pour vos automatisations.')}</li></ul>`});}
+  return listSection(t('Où montrer les alertes'),this.placesRows(a),{help:this.placesHelp()});}
+ private placesRows(a:NonNullable<View['alert_places']>){return a.kinds.map(k=>{const value=a.values[k.value]??'all';
+   return listRow({name:k.label,label:k.label,value:html`<select aria-label=${k.label} ?disabled=${this.busy} @change=${(e:Event)=>void this.change({op:'alert_place',key:k.value,value:(e.target as HTMLSelectElement).value})}>${a.choices.map(c=>html`<option value=${c.value} ?selected=${c.value===value}>${c.label}</option>`)}</select>`});});}
+ private placesHelp(){return html`<ul><li>${t('Partout : la frise, la Mini, la carte Alerte et la tuile.')}</li><li>${t('Frise seulement : l’alerte reste dans la frise, mais ne prend jamais la Mini ni la carte Alerte.')}</li><li>${t('Jamais : elle ne s’affiche sur aucune carte. Ses capteurs restent, pour vos automatisations.')}</li></ul>`;}
+ /** The same in the Sources tab, folded: most homes leave every alert everywhere. */
+ private placesFold(v:View){const a=v.alert_places;if(!a)return nothing;
+  const n=a.kinds.filter(k=>(a.values[k.value]??'all')!=='all').length;
+  return listSection('',moreRow(t('Où montrer les alertes'),n?n>1?t('{n} changées',{n}):t('{n} changée',{n}):t('Toutes partout'),html`<div class="nk-more-note">${this.placesHelp()}</div>${this.placesRows(a)}`));}
  private prevision(v:View){const p=v.prevision;
-  return html`${this.forecastSection(v)}${this.alertSections(v)}
-   ${listSection('',moreRow(t('Réglages avancés'),'',html`<p class="hint nk-more-note">${t('Laissés vides, Hestia-FB prend le soleil de Home Assistant.')}</p>${p.advanced.map(f=>this.field(f))}${this.textRow('forecast_source',t('Nom de la source des prévisions'),p.forecast_source,'')}`))}
+  return html`${this.forecastSection(v)}${this.alertSections(v)}${this.placesFold(v)}
+   ${listSection('',moreRow(t('Réglages avancés'),'',html`${p.advanced.map(f=>this.field(f))}${this.textRow('forecast_source',t('Nom de la source des prévisions'),p.forecast_source,'',t('Écrit sur la carte à côté des prévisions. Vide : le nom du service, s’il est reconnu.'))}`))}
    ${this.refreshSources()}${this.bottom()}`;
  }
  /** « Votre station »: its model (or none) and, with one, its device. */
  private stationHead(v:View){const s=v.station;
   return listSection(t('Votre station'),[...this.choiceRows('model',s.models,s.model,m=>void this.change({op:'station',value:m})),
-   ...(s.model!==NONE?[listRow({name:t('Appareil'),label:html`${t('Appareil')}${helpTip(t('Appareil de la station'),t('Limite les capteurs proposés à cet appareil.'),'')}`,sub:t('Reconnue : {name}',{name:s.profile}),
+   ...(s.model!==NONE?[listRow({name:t('Appareil'),label:t('Appareil'),sub:html`${t('Limite les capteurs proposés à cet appareil.')} ${t('Reconnue : {name}',{name:s.profile})}`,
     value:html`<select aria-label=${t('Appareil')} ?disabled=${this.busy} @change=${(e:Event)=>void this.change({op:'device',value:(e.target as HTMLSelectElement).value})}>${s.devices.map(d=>html`<option value=${d.value} ?selected=${d.value===s.device}>${d.label}</option>`)}</select>`})]:[])]);}
  /** « Historique de la station »: whether the station's history is read. */
  private historySection(v:View){const s=v.station;
-  return listSection(t('Historique de la station'),[listRow({name:t('Calculer depuis l’historique'),label:html`${t('Calculer depuis l’historique')}${helpTip(t('Calculer depuis l’historique'),s.history_help,'')}`,
+  return listSection(t('Historique de la station'),[listRow({name:t('Calculer depuis l’historique'),label:t('Calculer depuis l’historique'),sub:s.history_help,
    value:toggle(t('Calculer depuis l’historique'),s.history,on=>this.set('station_history',on),this.busy)})]);}
+ /** A subject of the station: a row for each sensor to choose or chosen; those Home Assistant does not have, on one line. */
+ private groupRows(g:{fields:Field[]}){
+  const has=(f:Field)=>!!f.value||!!f.options.length||!!f.warning,none=g.fields.filter(f=>!has(f));
+  return [...g.fields.filter(has).map(f=>this.field(f)),
+   ...(none.length?[listRow({label:html`<span class="muted">${t('Aucun capteur trouvé pour : {list}',{list:none.map(f=>f.label).join(', ')})}</span>`})]:[])];}
  private station(v:View){const s=v.station;
   const place=s.place?{view:s.place,busy:this.busy,answer:(key:string,value:unknown)=>void this.change({op:'place',key,value})}:null;
   const head=this.stationHead(v);
@@ -303,23 +315,23 @@ export class WeatherSetup extends LitElement {
   const filled=(g:{fields:Field[]})=>t('{n} sur {total}',{n:g.fields.filter(f=>f.value).length,total:g.fields.length});
   // The first groups open; the others fold into « Autres mesures », unless one has something to check.
   const open=s.groups.filter((g,i)=>i<3||g.fields.some(f=>f.warning)),folded=s.groups.filter((g,i)=>i>=3&&!g.fields.some(f=>f.warning));
-  return html`${head}${open.map(g=>listSection(g.title,g.fields.map(f=>this.field(f)),{more:filled(g)}))}
-   ${folded.length?listSection(t('Autres mesures'),folded.map(g=>moreRow(g.title,filled(g),g.fields.map(f=>this.field(f))))):nothing}
+  return html`${head}${open.map(g=>listSection(g.title,this.groupRows(g),{more:filled(g)}))}
+   ${folded.length?listSection(t('Autres mesures'),folded.map(g=>moreRow(g.title,filled(g),this.groupRows(g)))):nothing}
    ${this.historySection(v)}
    ${place?placeSection({...place,quiz:(step?:number)=>{this.quizFrom='station';this.placeTool=undefined;this.quizStep=step??this.firstQuestion();}}):nothing}
    <button class="link" ?disabled=${this.busy} @click=${()=>void this.change({op:'redetect',value:'station'})}>${t('Rechercher à nouveau les capteurs')}</button>${this.bottom()}`;
  }
  private airSection(v:View){const a=v.air;
   return listSection(t('Source de qualité de l’air'),[...this.choiceRows('air',a.sources,a.value,x=>void this.change({op:'air',value:x}),extensionGroups(v.extensions??[]).find(g=>g.key==='air')?.items),
-   ...(a.value==='atmo'&&a.areas.length?[this.zoneRow(t('Zone Atmo France'),a.areas,a.area,x=>void this.change({op:'air',value:'atmo',area:x}))]:[]),
-   ...(a.value==='waqi'&&a.stations.length?[this.zoneRow(t('Station WAQI'),a.stations,a.station,x=>void this.change({op:'air',value:'waqi',area:x}))]:[])]);
+   ...(a.value==='atmo'&&a.areas.length?[this.zoneRow(t('Zone Atmo France'),a.areas,a.area,x=>void this.change({op:'air',value:'atmo',area:x}),t('L’indice de l’air affiché est celui de cette zone.'))]:[]),
+   ...(a.value==='waqi'&&a.stations.length?[this.zoneRow(t('Station WAQI'),a.stations,a.station,x=>void this.change({op:'air',value:'waqi',area:x}),t('L’indice de l’air affiché vient de cette station.'))]:[])]);
  }
  private air(v:View){return html`${this.airSection(v)}${this.refreshSources()}${this.bottom()}`;}
  private pollenSections(v:View){
   const p=v.pollen,chosen=p.species.filter(s=>s.chosen).map(s=>s.id);
   const flip=(id:string,on:boolean)=>void this.change({op:'pollens',value:on?[...chosen,id]:chosen.filter(x=>x!==id)});
   const source=[...this.choiceRows('pollen',p.sources,p.value,x=>void this.change({op:'pollen',value:x}),extensionGroups(v.extensions??[]).find(g=>g.key==='pollen')?.items),
-   ...(p.value==='atmo'&&p.areas.length?[this.zoneRow(t('Zone Atmo France des pollens'),p.areas,p.area,x=>void this.change({op:'pollen',value:'atmo',area:x}))]:[]),
+   ...(p.value==='atmo'&&p.areas.length?[this.zoneRow(t('Zone Atmo France des pollens'),p.areas,p.area,x=>void this.change({op:'pollen',value:'atmo',area:x}),t('Les niveaux de pollens affichés sont ceux de cette zone.'))]:[]),
    ...(p.value==='swiss_pollen'&&p.stations.length?[this.zoneRow(t('Station Swiss Pollen'),p.station?p.stations:[{value:'',label:t('Choisir une station…')},...p.stations],p.station,x=>void this.change({op:'pollen_station',value:x}),t('Mesures actuelles, sans prévision pour demain. Les niveaux d’une station hors service restent indisponibles.'))]:[]),
    ...(p.value==='kleenex_pollenradar'&&p.stations.length?[this.zoneRow(t('Lieu Kleenex / Scottex'),p.station?p.stations:[{value:'',label:t('Choisir un lieu…')},...p.stations],p.station,x=>void this.change({op:'pollen_station',value:x}),t('Niveaux de faible à très élevé, aujourd’hui et demain. Les données trop anciennes restent indisponibles.'))]:[])];
   return html`${listSection(t('Source des pollens'),source)}
@@ -344,7 +356,7 @@ export class WeatherSetup extends LitElement {
    ${this.bottom()}`;
  }
  private waterSection(v:View){const f=v.prevision.fields.find(x=>x.key==='water_restriction_entity');
-  return listSection(t('Restrictions d’eau'),[...this.integrationRow(v.extensions?.find(e=>e.id==='vigieau'),!!f?.options.length),...(f?[this.field(f)]:[])]);}
+  return listSection(t('Restrictions d’eau'),[...this.integrationRow(v.extensions?.find(e=>e.id==='vigieau'),!!f?.options.length),...this.offered(f)]);}
  private water(v:View){return html`${this.waterSection(v)}${this.refreshSources()}${this.bottom()}`;}
  // ---- The Extensions page: Hestia-FB's own bricks, then the integrations of Home Assistant, place by place ----
  private async loadExtensions(){

@@ -3,7 +3,9 @@ import {t,fr} from './socle/i18n';
 import type {PlaceView,Trust} from './emplacement';
 export interface Hass {callWS<T>(msg:Record<string,unknown>):Promise<T>;themes?:{darkMode?:boolean};language?:string;config?:{country?:string|null}}
 export interface Entity {id:string;name:string;state:string;available:boolean;missing:boolean}
-export interface Field {key:string;label:string;help:string;value:string;entity:Entity|null;need:string;options:Entity[];warning:string;better:Entity|null;recognized:string[]}
+export interface Field {key:string;label:string;
+ /** What the setting is for, always written under its name (draft.py USE). */
+ use:string;help:string;value:string;entity:Entity|null;need:string;options:Entity[];warning:string;better:Entity|null;recognized:string[]}
 export interface Choice {value:string;label:string;hint?:string;available?:boolean}
 // The technical state of a place (engine/health.py): orange (bad) stops something, tip could be better, none is not used.
 export type Level='ok'|'bad'|'tip'|'none';
@@ -42,7 +44,7 @@ export interface View {
  in_draft?:Extension[];
  official?:Official[];
  prevision:{fields:Field[];location:string;location_placeholder:string;advanced:Field[];forecast_source:string};
- station:{model:string;models:Choice[];device:string;devices:Choice[];profile:string;history:boolean;history_help:string;groups:{name:string;title:string;fields:Field[]}[];shade:string;shades:Choice[];shade_help:string;shade_learned:string;
+ station:{model:string;models:Choice[];device:string;devices:Choice[];profile:string;history:boolean;history_help:string;groups:{name:string;title:string;fields:Field[]}[];
   /** Station › Emplacement (draft.py `_place_view`); null without a station. */
   place?:PlaceView|null};
  air:{value:string;sources:Choice[];area:string;areas:Choice[];station:string;stations:Choice[]};

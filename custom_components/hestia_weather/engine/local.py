@@ -34,7 +34,7 @@ READINGS: dict[str, tuple[str, Kind]] = {
     "wind_bearing": ("wind_bearing_entity", Kind.PLAIN), "rain_rate": ("rain_rate_entity", Kind.RAIN),
     "rain_today": ("daily_rain_entity", Kind.RAIN), "rain_24h": ("rain_24h_entity", Kind.RAIN),
     "rain_week": ("weekly_rain_entity", Kind.RAIN), "rain_month": ("monthly_rain_entity", Kind.RAIN),
-    "rain_year": ("yearly_rain_entity", Kind.RAIN), "rain_event": ("event_rain_entity", Kind.RAIN),
+    "rain_year": ("yearly_rain_entity", Kind.RAIN),
     "pressure": ("pressure_entity", Kind.PRESSURE), "solar": ("solar_radiation_entity", Kind.SOLAR),
     "dew_point": ("dew_point_entity", Kind.TEMPERATURE), "uv": ("uv_index_entity", Kind.PLAIN),
     "lux": ("illuminance_entity", Kind.PLAIN), "max_gust": ("max_daily_gust_entity", Kind.WIND),
@@ -95,7 +95,6 @@ class Rain:
     week: float | None
     month: float | None
     year: float | None
-    event: float | None
     narrative: str
     next_hours: int | None
     """Hours before the first forecast hour with rain, None when none is forecast."""
@@ -251,7 +250,7 @@ def build_local(get: Getter, settings: Settings, hours: Sequence[Hour], history:
                      from_name=("de l’" if sector[:1] in ("E", "O") else "du ") + sector if sector else "",
                      trend=trend(history.get(settings.wind_speed_entity or "", ()), wind, now_seconds, Kind.WIND, unit_of(settings.wind_speed_entity)))
     rain = Rain(rate=value("rain_rate"), level=v.rain_level, today=value("rain_today"), last_24h=value("rain_24h"), week=value("rain_week"),
-                month=value("rain_month"), year=value("rain_year"), event=value("rain_event"),
+                month=value("rain_month"), year=value("rain_year"),
                 narrative=rain_narrative(value("rain_today"), value("rain_week"), value("rain_month")),
                 next_hours=v.next_rain_hours, next_amount=v.next_rain_amount)
     uv_text = "" if uv is None or uv < 0 else t("faible") if uv < 3 else t("modéré") if uv < 6 else t("fort") if uv < 8 else t("très fort") if uv < 11 else t("extrême")

@@ -1,3 +1,12 @@
+## 4.9.1 — Moins de réglages, et à quoi ils servent
+
+### 🚀 Nouveautés
+- Chaque réglage dit sous son nom à quoi il sert (#80)
+- Ce que Hestia Weather calcule seul n’est plus demandé : point de rosée, rafale du jour, soleil… (#80)
+- La pluie de l’épisode, qui ne servait à rien, n’est plus demandée (#80)
+- « Où montrer les alertes » est aussi dans l’onglet Sources du lieu (#80)
+- « Ma maison » dit à quoi sert chaque réponse (#79)
+
 ## 4.9.0 — Une page pour chaque extension
 
 ### 🚀 Nouveautés

@@ -31,7 +31,6 @@ STATION_RULES: dict[str, re.Pattern[str]] = {k: re.compile(v) for k, v in {
     "weekly_rain_entity": r"(?:weekly|week|semaine).*rain|rain.*(?:weekly|week|semaine)|pluie.*semaine",
     "monthly_rain_entity": r"(?:monthly|month|mois).*rain|rain.*(?:monthly|month|mois)|pluie.*mois",
     "yearly_rain_entity": r"(?:yearly|year|annual).*rain|rain.*(?:yearly|year|annual)|pluie.*(?:annuel|annee)",
-    "event_rain_entity": r"(?:event|episode).*rain|rain.*(?:event|episode)|pluie.*(?:event|episode)",
     "pressure_entity": r"pressure|pression",
     "solar_radiation_entity": r"solar.*radiation|radiation.*solar|rayonnement",
     "dew_point_entity": r"dew_?point|point.*rosee|rosee",
@@ -72,7 +71,7 @@ _MEASURES: dict[str, tuple[tuple[str, ...], str]] = {
     **{k: v for k, v in _PHYSICAL.items() if k != "temperature_trend_entity"},
     "uv_index_entity": ((), r"^(uv|uvindex|index)$"), "temperature_trend_entity": ((), r"^(°?[cf])/h$"), "sun_elevation_entity": ((), r"^(°|deg|degrees?)$"),
 }
-_RAIN_PERIODS = re.compile(r"^(daily_rain|rain_24h|weekly_rain|monthly_rain|yearly_rain|event_rain|rain_total)_entity$")
+_RAIN_PERIODS = re.compile(r"^(daily_rain|rain_24h|weekly_rain|monthly_rain|yearly_rain|rain_total)_entity$")
 _NOT_OUTDOOR = r"dew|rosee|humidex|heat_?index|wind_?chill|apparent|ressenti|indoor|interieur|trend|tendance"
 
 
@@ -847,16 +846,39 @@ def station_groups(model: str) -> list[tuple[str, str, tuple[str, ...]]]:
         fields = (("temperature_entity", "humidity_entity"), ("rain_rate_entity", "daily_rain_entity", "rain_total_entity"),
                   ("wind_speed_entity", "wind_gust_entity", "wind_bearing_entity"), ("uv_index_entity",), ("pressure_entity",))
         return [(name, title, group) for (name, title), group in zip(STATION_GROUPS, fields) if group]
-    rain = (("rain_rate_entity", "daily_rain_entity", "rain_24h_entity", "weekly_rain_entity", "monthly_rain_entity", "yearly_rain_entity", "event_rain_entity")
+    rain = (("rain_rate_entity", "daily_rain_entity", "rain_24h_entity", "weekly_rain_entity", "monthly_rain_entity", "yearly_rain_entity")
             if model == "gw2000a" else ("rain_rate_entity", "rain_total_entity") if model == "ws90"
             else ("rain_rate_entity", "rain_total_entity", "daily_rain_entity", "rain_24h_entity", "weekly_rain_entity", "monthly_rain_entity",
-                  "yearly_rain_entity", "event_rain_entity"))
+                  "yearly_rain_entity"))
     ws90 = model == "ws90"
     fields = (("temperature_entity", "humidity_entity"), rain,
               ("wind_speed_entity", "wind_gust_entity", "wind_bearing_entity", *(() if ws90 else ("max_daily_gust_entity",))),
               ("illuminance_entity", "uv_index_entity", *(() if ws90 else ("solar_radiation_entity",))),
               ("pressure_entity", "dew_point_entity", *(() if ws90 else ("temperature_trend_entity",))))
     return [(name, title, group) for (name, title), group in zip(STATION_GROUPS, fields)]
+
+
+_COUNTED = ("daily_rain_entity", "rain_24h_entity", "weekly_rain_entity", "monthly_rain_entity", "yearly_rain_entity")
+
+
+def needless(field: str, options: Mapping[str, Any], found: Sequence[str] = ()) -> bool:
+    """A question with nothing to gain, left off the screen: Hestia Weather works the answer out itself, or has none to offer.
+    A sensor already chosen, or one recognised (`found`), is always shown. The saved answers never change."""
+    value = options.get(field)
+    if field == "sun_entity":
+        return value in (None, "", "sun.sun")
+    if value or found:
+        return False
+    history = options.get("station_history") is not False
+    if field in _COUNTED:
+        return history and bool(options.get("rain_total_entity"))
+    if field == "max_daily_gust_entity":
+        return history and bool(options.get("wind_gust_entity"))
+    if field == "temperature_trend_entity":
+        return history and bool(options.get("temperature_entity"))
+    if field == "dew_point_entity":
+        return bool(options.get("temperature_entity") and options.get("humidity_entity"))
+    return field in ("season_entity", "sun_elevation_entity")
 
 
 def station_profile(states: Sequence[StateLike], registry: Registry, devices: Devices, device_id: str | None) -> str:
