@@ -9,8 +9,8 @@ import * as self from './ui';
 export {t,fr,setLanguage,addDictionary,currentLanguage,currentLocale,wordsReady} from './i18n';
 
 // This copy's socle: the same version as socle.py, and the build copier.sh writes when the socle changes.
-export const SOCLE:readonly [number,number]=[1,30];
-export const SOCLE_BUILD='20261230.2201';
+export const SOCLE:readonly [number,number]=[1,31];
+export const SOCLE_BUILD='20261230.2223';
 // Newer or equal: the version first, then the build. Another major version is never mixed in.
 export const sameOrNewer=(a:{SOCLE:readonly number[];SOCLE_BUILD:string},b:{SOCLE:readonly number[];SOCLE_BUILD:string})=>
  a.SOCLE[0]===b.SOCLE[0]&&(a.SOCLE[1]!==b.SOCLE[1]?a.SOCLE[1]>b.SOCLE[1]:a.SOCLE_BUILD>=b.SOCLE_BUILD);

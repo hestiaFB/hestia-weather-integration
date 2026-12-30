@@ -1,4 +1,4 @@
-// « Ma maison » (socle 1.25, more questions in 1.26, rooms open to another in 1.27, « Aucun », eight window sides in 1.28, what each brick does with an answer in 1.30): the description of the home that every brick reads, and its questions.
+// « Ma maison » (socle 1.25, more questions in 1.26, rooms open to another in 1.27, « Aucun », eight window sides in 1.28, what each brick does with an answer in 1.30, window sides asked with the rooms in 1.31): the description of the home that every brick reads, and its questions.
 // Loaded by the hub only when the page opens (a piece of its own, socle 1.23). Copied unchanged into each brick.
 // The questions are asked one at a time, as « Votre station » in Hestia Weather; every answer is saved at once.
 import {LitElement,html,css,nothing,type TemplateResult} from 'lit';
@@ -60,7 +60,7 @@ export const QUESTIONS:Question[]=[
  {key:'habitants',title:fr('Combien de personnes vivent ici ?'),why:fr('Pour comparer la consommation à celle de foyers de même taille.'),reads:{E:fr('la consommation par personne et l’eau chaude')},number:[1,20,1,fr('personnes')]},
  {key:'occupation',title:fr('En semaine, la maison est…'),why:fr('Une maison vide l’après-midi n’a pas besoin d’être chaude, ni d’être prévenue.'),reads:{C:fr('ne prévenir personne quand la maison est vide')},
   options:[['vide_journee',fr('Vide en journée'),fr('Tout le monde part le matin et rentre le soir')],['teletravail',fr('Occupée certains jours'),fr('Télétravail, temps partiel')],['toujours',fr('Presque toujours occupée'),fr('Quelqu’un est là la plupart du temps')]]},
- {key:'pieces',title:fr('Vos pièces'),why:fr('Les zones de Home Assistant. Pour chacune, la surface au sol et la hauteur du sol au plafond (2,5 m le plus souvent). Décochez une pièce qui n’est pas chauffée. Une cuisine ouverte sur le salon : « Relier deux pièces ouvertes », et la surface des deux sur le salon.'),reads:{C:fr('les pièces chauffées, ouvertes et le côté des fenêtres'),H:fr('les pièces ouvertes')},rooms:true},
+ {key:'pieces',title:fr('Vos pièces'),why:fr('Les zones de Home Assistant. Pour chacune : chauffée ou non, sa surface au sol, et de quel côté sont ses fenêtres. Une cuisine ouverte sur le salon : « Relier deux pièces ouvertes », et la surface des deux sur le salon.'),reads:{C:fr('les pièces chauffées, ouvertes et le côté des fenêtres'),H:fr('les pièces ouvertes')},rooms:true},
  {key:'surface',title:fr('La surface chauffée de la maison'),why:fr('La somme de vos pièces chauffées. Corrigez-la si des pièces manquent, comme un couloir ou un escalier.'),reads:{H:fr('le coût par m²'),E:fr('la consommation par m²')},number:[10,2000,1,'m²']},
 ];
 // The house questions a brick may ask about (all but the rooms and the surface, which have their own place).
@@ -110,10 +110,10 @@ export class HestiaMaison extends LitElement {
  // The sheet: everything said, each line opening its question; the rooms in a table.
  private sheet():TemplateResult{
   const h=this.home!,answers=ANSWERS.filter(x=>this.shown(x)),said=answers.filter(x=>this.label(x)).length,all=said===answers.length,q=(k:string)=>QUESTIONS.find(x=>x.key===k)!;
-  const heated=h.rooms.filter(r=>r.heated),from=h.rooms.filter(r=>r.from).length,people=h.house.habitants as number|undefined;
+  const heated=h.rooms.filter(r=>r.heated),left=h.rooms.filter(r=>this.unfinished(r)).length,from=h.rooms.filter(r=>r.from).length,people=h.house.habitants as number|undefined;
   return html`${pageHead({title:t('Ma maison'),subtitle:t('Dite une fois, lue par toutes les briques Hestia.'),
-    state:{level:all?'ok':'todo',text:t('{n} réponses sur {total}',{n:said,total:answers.length})},
-    actions:[{label:h.asked.length?t('Reprendre les questions'):t('Commencer'),primary:!all,onClick:()=>this.ask(0)}]})}
+    state:{level:all&&!left?'ok':'todo',text:left?t('{n} réponses sur {total} · {rooms} pièces à compléter',{n:said,total:answers.length,rooms:left}):t('{n} réponses sur {total}',{n:said,total:answers.length})},
+    actions:[{label:h.asked.length?t('Reprendre les questions'):t('Commencer'),primary:!all||!!left,onClick:()=>this.ask(0)}]})}
    ${!h.asked.length?noteBox(t('Décrivez votre maison une fois, pour toutes les briques.'),from?t('Une quinzaine de questions, trois minutes. {n} pièces sont déjà mesurées, reprises de vos briques.',{n:from}):t('Une quinzaine de questions, trois minutes. Chaque question accepte « Je ne sais pas ».')):nothing}
    ${this.error?html`<p class="notice" role="alert">${this.error}</p>`:nothing}
    ${kpis([{value:h.surface?`${num(h.surface)} m²`:'—',label:h.surface_source==='manual'?t('chauffés, saisis à la main'):t('chauffés, somme des pièces'),level:h.surface?undefined:'todo',go:()=>this.ask(QUESTIONS.indexOf(q('surface')))},
@@ -155,6 +155,8 @@ export class HestiaMaison extends LitElement {
    @change=${(e:Event)=>{const el=e.target as HTMLInputElement,raw=el.value;if(raw!==''&&!el.checkValidity()){el.reportValidity();return;}void this.room(r.id,{[key]:raw===''?null:Number(raw)});}}><span class="nk-unit">${unit}</span></span>`;
  }
  // Socle 1.27: « Ouverte sur » another room, one space whose surface is said once.
+ /** A heated room still lacking what a brick reads (socle 1.31): its surface (unless counted with another) or its window sides. */
+ private unfinished(r:HomeRoom){return r.heated&&((!this.rootOf(r)&&r.surface==null)||!this.facades(r).length);}
  private rootOf(r:HomeRoom){return r.open_to?this.home!.rooms.find(x=>x.id===r.open_to):undefined;}
  private openForm(){
   const rooms=this.home!.rooms,d=this.linking!;
@@ -171,7 +173,7 @@ export class HestiaMaison extends LitElement {
  private roomsTable(){
   const h=this.home!;
   return html`<div class="hm-table"><table><thead><tr><th>${t('Pièce')}</th><th>${t('Surface')}</th><th>${t('Hauteur sous plafond')}</th><th>${t('Fenêtres côté')}</th><th>${t('Chauffée')}</th><th><span class="sr-only">${t('Actions')}</span></th></tr></thead>
-   <tbody>${h.rooms.map(r=>{const root=this.rootOf(r);return html`<tr class=${r.heated?'':'off'}><td class="hm-name"><b>${r.name}</b><small>${r.floor??t('Sans étage')} ${this.source(r)} ${this.joined(r)}</small></td>
+   <tbody>${h.rooms.map(r=>{const root=this.rootOf(r);return html`<tr class=${r.heated?'':'off'}><td class="hm-name"><b>${r.name}</b>${this.unfinished(r)?html` <span class="hm-todo">${t('À compléter')}</span>`:nothing}<small>${r.floor??t('Sans étage')} ${this.source(r)} ${this.joined(r)}</small></td>
     ${root?html`<td colspan="2">${this.parted(r,root)}</td>`:html`<td>${this.numberInput(r,'surface')}</td><td>${this.numberInput(r,'height')}</td>`}<td>${this.sideButtons(r)}</td>
     <td>${root?html`<span class="muted">${r.heated?t('Comme {room}',{room:root.name}):t('Non, comme {room}',{room:root.name})}</span>`:toggle(t('{room} chauffée',{room:r.name}),r.heated,on=>void this.room(r.id,{heated:on}),this.busy)}</td>
     <td>${r.area_id?html`<button type="button" class="link" ?disabled=${this.busy} @click=${()=>void this.call({type:'hestia/home/aside',area_id:r.area_id,aside:true})}>${t('Hors maison')}</button>`
@@ -212,7 +214,8 @@ export class HestiaMaison extends LitElement {
   const stored=this.home!.house[q.key],value=q.key in this.draft?this.draft[q.key]:stored;
   let body:TemplateResult;
   if(q.rooms)body=html`<div class="hm-mini">${this.home!.rooms.map(r=>{const root=this.rootOf(r);return html`<div class="hm-mini-row">${root?html`<span class="hm-toggle-gap" aria-hidden="true"></span>`:toggle(t('{room} chauffée',{room:r.name}),r.heated,on=>void this.room(r.id,{heated:on}),this.busy)}<b>${r.name}${this.joined(r)}</b>${this.source(r)}
-    ${root?html`<span>${this.parted(r,root)}</span>`:html`<span class="hm-mini-nums">${this.numberInput(r,'surface',true)}${this.numberInput(r,'height',true)}</span>`}</div>`;})}${this.addBlock()}</div>`;
+    ${root?html`<span>${this.parted(r,root)}</span>`:html`<span class="hm-mini-nums">${this.numberInput(r,'surface',true)}</span>`}${this.sideButtons(r)}</div>
+    ${this.bearing===r.id?html`<div class="hm-mini-bearing">${this.bearingForm(r)}</div>`:nothing}`;})}${this.addBlock()}</div>`;
   else if(q.number)body=html`<div class="hm-numq"><input type="number" id="hm-q" aria-label=${t(q.title)} min=${q.number[0]} max=${q.number[1]} step=${q.number[2]}
     .value=${value==null?(q.key==='surface'&&this.home!.rooms_surface?String(this.home!.rooms_surface):''):String(value)} @input=${(e:Event)=>{const raw=(e.target as HTMLInputElement).value;this.draft={[q.key]:raw===''?undefined:Number(raw)};}}>
     <span class="nk-unit">${t(q.number[3])}</span>${q.key==='surface'&&this.home!.rooms_surface?html`<button type="button" class="link" @click=${()=>{this.draft={surface:null};}}>${t('Somme des pièces : {n} m²',{n:num(this.home!.rooms_surface)})}</button>`:nothing}</div>`;
@@ -245,7 +248,7 @@ export class HestiaMaison extends LitElement {
   .link{border:0;background:none;padding:0;min-height:0;color:var(--nk-accent);font:inherit;cursor:pointer}
   .notice{padding:12px 14px;border:1px solid var(--nk-todo);border-radius:12px}
   .hm-unused{opacity:.7;font-weight:500!important;border-style:dashed!important}.hm-reads{display:inline-flex;flex-wrap:wrap;gap:4px}.hm-reads span{font-size:var(--nw-fs-label,11px);font-weight:600;border:1px solid var(--nk-border);border-radius:999px;padding:1px 8px}
-  .hm-todo{color:var(--nk-todo);font-weight:600}
+  .hm-todo{color:var(--nk-todo);font-weight:600}.hm-mini-bearing{padding:4px 0 8px}
   .hm-table{overflow-x:auto}
   table{width:100%;border-collapse:collapse;min-width:680px;font-variant-numeric:tabular-nums}
   th{font-size:var(--nw-fs-label,11px);font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--nk-muted);text-align:left;padding:12px;border-bottom:1px solid var(--nk-border)}
