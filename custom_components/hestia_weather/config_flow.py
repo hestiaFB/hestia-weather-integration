@@ -134,25 +134,30 @@ class _SourceSteps:
             advanced = user_input.get("advanced") or {}
             for key in ("weather_entity", "location", "vigilance_entity", "season_entity", "water_restriction_entity", "lightning_entity",
                         "fire_entity", "river_entity"):
-                self.sources[key] = user_input.get(key, "")
+                if key != "season_entity" or not detection.needless(key, self.sources, detection.season_candidates(states, registry)):
+                    self.sources[key] = user_input.get(key, "")
             for key in ("sun_entity", "sun_elevation_entity", "forecast_source"):
-                self.sources[key] = advanced.get(key, "")
+                # A question left off the screen keeps its answer.
+                if not detection.needless(key, self.sources):
+                    self.sources[key] = advanced.get(key, "")
             return await self._done("weather")
         filled = detection.fill(states, registry, devices, self.sources, "weather")
         weather = self.hass.states.get(filled.get("weather_entity") or "")
         location = filled.get("location") or (place_name(str(weather.attributes.get("friendly_name") or "")) if weather else "")
+        seasons = detection.season_candidates(states, registry)
         schema = vol.Schema({
             vol.Required("weather_entity"): EntitySelector(EntitySelectorConfig(domain="weather", exclude_entities=own)),
             vol.Optional("location"): TextSelector(),
             vol.Optional("vigilance_entity"): _sensor(detection.vigilance_candidates(states, registry), filled.get("vigilance_entity") or ""),
-            vol.Optional("season_entity"): _sensor(detection.season_candidates(states, registry), filled.get("season_entity") or ""),
+            **({} if detection.needless("season_entity", self.sources, seasons) else
+               {vol.Optional("season_entity"): _sensor(seasons, filled.get("season_entity") or "")}),
             vol.Optional("water_restriction_entity"): _sensor(detection.water_candidates(states, registry), filled.get("water_restriction_entity") or ""),
             vol.Optional("lightning_entity"): _sensor(detection.lightning_candidates(states, registry), filled.get("lightning_entity") or ""),
             vol.Optional("fire_entity"): _sensor(detection.fire_candidates(states, registry), filled.get("fire_entity") or "", "binary_sensor"),
             vol.Optional("river_entity"): _sensor(detection.river_candidates(states, registry), filled.get("river_entity") or "", "binary_sensor"),
             vol.Required("advanced"): section(vol.Schema({
-                vol.Optional("sun_entity"): EntitySelector(EntitySelectorConfig(domain="sun")),
-                vol.Optional("sun_elevation_entity"): EntitySelector(EntitySelectorConfig(domain="sensor")),
+                **{vol.Optional(k): EntitySelector(EntitySelectorConfig(domain=domain))
+                   for k, domain in (("sun_entity", "sun"), ("sun_elevation_entity", "sensor")) if not detection.needless(k, self.sources)},
                 vol.Optional("forecast_source"): TextSelector(),
             }), {"collapsed": True}),
         })
@@ -196,26 +201,30 @@ class _SourceSteps:
     async def async_step_station_sensors(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         states, registry, devices = self._read()
         groups = detection.station_groups(self.sources.get("station_model") or "manual")
+        asked = detection.fill(states, registry, devices, self.sources, "station")
         if user_input is not None:
             shown: set[str] = set()
             for name, _, group in groups:
                 values = user_input.get(name) or {}
                 for field in group:
-                    self.sources[field] = values.get(field, "")
                     shown.add(field)
+                    # A question left off the screen keeps its answer.
+                    if not detection.needless(field, asked, detection.candidates(states, field, registry, asked, devices)):
+                        self.sources[field] = values.get(field, "")
             # A field the station model does not have is left unset, not refused: another model may use it later.
             for field in detection.STATION_FIELDS:
                 if field not in shown:
                     self.sources.pop(field, None)
             return await self._done("station_sensors")
-        filled = detection.fill(states, registry, devices, self.sources, "station")
         schema: dict[Any, Any] = {}
         suggested: dict[str, dict[str, str]] = {}
         for name, _, group in groups:
             inner = {}
             for field in group:
-                current = filled.get(field) or ""
-                inner[vol.Optional(field)] = _sensor(detection.manual_candidates(states, field, registry, filled, devices), current)
+                if detection.needless(field, asked, detection.candidates(states, field, registry, asked, devices)):
+                    continue
+                current = asked.get(field) or ""
+                inner[vol.Optional(field)] = _sensor(detection.manual_candidates(states, field, registry, asked, devices), current)
                 if current:
                     suggested.setdefault(name, {})[field] = current
             schema[vol.Required(name)] = section(vol.Schema(inner), {"collapsed": False})

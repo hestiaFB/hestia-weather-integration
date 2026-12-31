@@ -75,6 +75,10 @@
             "data": {
               "temperature_entity": "Außentemperatur",
               "humidity_entity": "Außenluftfeuchtigkeit"
+            },
+            "data_description": {
+              "temperature_entity": "Im Schatten. Für die Karte, die gefühlte Temperatur und die Hitze- und Frostwarnungen.",
+              "humidity_entity": "Für die gefühlte Temperatur, den Nebel und das Wäschetrocknen."
             }
           },
           "station_rain": {
@@ -86,8 +90,16 @@
               "rain_24h_entity": "Regen in 24 Std.",
               "weekly_rain_entity": "Regen diese Woche",
               "monthly_rain_entity": "Regen diesen Monat",
-              "yearly_rain_entity": "Regen dieses Jahr",
-              "event_rain_entity": "Regen dieses Ereignisses"
+              "yearly_rain_entity": "Regen dieses Jahr"
+            },
+            "data_description": {
+              "rain_rate_entity": "Zeigt, ob es gerade regnet (mm/h), und löst die Starkregenwarnung aus. Eine Tagessumme zeigt das nicht.",
+              "rain_total_entity": "Damit wird der Regen des Tages, der Woche, des Monats und des Jahres berechnet.",
+              "daily_rain_entity": "Der heutige Regen auf der Karte. Ohne ihn aus dem Gesamtzähler berechnet.",
+              "rain_24h_entity": "Für die Regenübersicht. Ohne ihn aus dem Gesamtzähler berechnet.",
+              "weekly_rain_entity": "Für die Regenübersicht. Ohne ihn aus dem Gesamtzähler berechnet.",
+              "monthly_rain_entity": "Für die Regenübersicht. Ohne ihn aus dem Gesamtzähler berechnet.",
+              "yearly_rain_entity": "Für die Regenübersicht. Ohne ihn aus dem Gesamtzähler berechnet."
             }
           },
           "station_wind": {
@@ -97,6 +109,12 @@
               "wind_gust_entity": "Böen",
               "wind_bearing_entity": "Windrichtung",
               "max_daily_gust_entity": "Stärkste Böe heute"
+            },
+            "data_description": {
+              "wind_speed_entity": "Für die gefühlte Temperatur und den Wind auf der Karte.",
+              "wind_gust_entity": "Die Windspitzen: Sie lösen die Sturmwarnung aus.",
+              "wind_bearing_entity": "Woher der Wind kommt, auf der Karte. Hestia Confort lüftet damit auf der geschützten Seite.",
+              "max_daily_gust_entity": "Die stärkste Böe des Tages auf der Karte. Ohne ihn aus den Böen berechnet."
             }
           },
           "station_sun": {
@@ -105,6 +123,11 @@
               "illuminance_entity": "Beleuchtungsstärke",
               "uv_index_entity": "UV-Index",
               "solar_radiation_entity": "Sonneneinstrahlung"
+            },
+            "data_description": {
+              "illuminance_entity": "Als Plakette auf der Karte angezeigt. Keine Berechnung nutzt sie.",
+              "uv_index_entity": "Löst die UV-Warnung aus und erscheint auf der Karte.",
+              "solar_radiation_entity": "Misst die Kraft der Sonne: für die gefühlte Temperatur und um klaren Himmel zu erkennen."
             }
           },
           "station_specific": {
@@ -113,6 +136,11 @@
               "pressure_entity": "Luftdruck",
               "dew_point_entity": "Taupunkt",
               "temperature_trend_entity": "Temperaturtrend"
+            },
+            "data_description": {
+              "pressure_entity": "Ihre Tendenz kündigt das Wetter an: Ein starker Abfall bedeutet eine Verschlechterung.",
+              "dew_point_entity": "Für das Schwüleempfinden. Ohne ihn aus Temperatur und Feuchte berechnet.",
+              "temperature_trend_entity": "Zeigt, ob die Temperatur steigt oder fällt. Ohne ihn aus dem Thermometer berechnet."
             }
           }
         }
@@ -239,6 +267,10 @@
             "data": {
               "temperature_entity": "Außentemperatur",
               "humidity_entity": "Außenluftfeuchtigkeit"
+            },
+            "data_description": {
+              "temperature_entity": "Im Schatten. Für die Karte, die gefühlte Temperatur und die Hitze- und Frostwarnungen.",
+              "humidity_entity": "Für die gefühlte Temperatur, den Nebel und das Wäschetrocknen."
             }
           },
           "station_rain": {
@@ -250,8 +282,16 @@
               "rain_24h_entity": "Regen in 24 Std.",
               "weekly_rain_entity": "Regen diese Woche",
               "monthly_rain_entity": "Regen diesen Monat",
-              "yearly_rain_entity": "Regen dieses Jahr",
-              "event_rain_entity": "Regen dieses Ereignisses"
+              "yearly_rain_entity": "Regen dieses Jahr"
+            },
+            "data_description": {
+              "rain_rate_entity": "Zeigt, ob es gerade regnet (mm/h), und löst die Starkregenwarnung aus. Eine Tagessumme zeigt das nicht.",
+              "rain_total_entity": "Damit wird der Regen des Tages, der Woche, des Monats und des Jahres berechnet.",
+              "daily_rain_entity": "Der heutige Regen auf der Karte. Ohne ihn aus dem Gesamtzähler berechnet.",
+              "rain_24h_entity": "Für die Regenübersicht. Ohne ihn aus dem Gesamtzähler berechnet.",
+              "weekly_rain_entity": "Für die Regenübersicht. Ohne ihn aus dem Gesamtzähler berechnet.",
+              "monthly_rain_entity": "Für die Regenübersicht. Ohne ihn aus dem Gesamtzähler berechnet.",
+              "yearly_rain_entity": "Für die Regenübersicht. Ohne ihn aus dem Gesamtzähler berechnet."
             }
           },
           "station_wind": {
@@ -261,6 +301,12 @@
               "wind_gust_entity": "Böen",
               "wind_bearing_entity": "Windrichtung",
               "max_daily_gust_entity": "Stärkste Böe heute"
+            },
+            "data_description": {
+              "wind_speed_entity": "Für die gefühlte Temperatur und den Wind auf der Karte.",
+              "wind_gust_entity": "Die Windspitzen: Sie lösen die Sturmwarnung aus.",
+              "wind_bearing_entity": "Woher der Wind kommt, auf der Karte. Hestia Confort lüftet damit auf der geschützten Seite.",
+              "max_daily_gust_entity": "Die stärkste Böe des Tages auf der Karte. Ohne ihn aus den Böen berechnet."
             }
           },
           "station_sun": {
@@ -269,6 +315,11 @@
               "illuminance_entity": "Beleuchtungsstärke",
               "uv_index_entity": "UV-Index",
               "solar_radiation_entity": "Sonneneinstrahlung"
+            },
+            "data_description": {
+              "illuminance_entity": "Als Plakette auf der Karte angezeigt. Keine Berechnung nutzt sie.",
+              "uv_index_entity": "Löst die UV-Warnung aus und erscheint auf der Karte.",
+              "solar_radiation_entity": "Misst die Kraft der Sonne: für die gefühlte Temperatur und um klaren Himmel zu erkennen."
             }
           },
           "station_specific": {
@@ -277,6 +328,11 @@
               "pressure_entity": "Luftdruck",
               "dew_point_entity": "Taupunkt",
               "temperature_trend_entity": "Temperaturtrend"
+            },
+            "data_description": {
+              "pressure_entity": "Ihre Tendenz kündigt das Wetter an: Ein starker Abfall bedeutet eine Verschlechterung.",
+              "dew_point_entity": "Für das Schwüleempfinden. Ohne ihn aus Temperatur und Feuchte berechnet.",
+              "temperature_trend_entity": "Zeigt, ob die Temperatur steigt oder fällt. Ohne ihn aus dem Thermometer berechnet."
             }
           }
         }

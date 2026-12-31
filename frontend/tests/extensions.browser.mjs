@@ -82,6 +82,11 @@ try{for(const width of requestedWidths){const page=await browser.newPage({viewpo
  const writes=await saves();
  await page.evaluate(()=>{installed=true;});await panel.getByRole('button',{name:'Actualiser la détection',exact:true}).click();await panel.getByLabel('Éclairs (Blitzortung)',{exact:true}).selectOption('sensor.blitz_distance');
  await panel.locator('.nk-savebar.on').waitFor();await noOverflow();await capture('weather-place-sources');
+ // Each setting says what it is for, in the open; « Où montrer les alertes » is one tap away; a source with nothing to choose has no empty list.
+ await panel.getByText('Donne toutes les prévisions. C’est le seul réglage obligatoire.',{exact:true}).waitFor();
+ await panel.getByText('Où montrer les alertes',{exact:true}).click();await panel.getByLabel('Brouillard',{exact:true}).waitFor();await noOverflow();
+ assert.equal(await panel.getByLabel('Saison',{exact:true}).count(),0);
+ await tab('Station').click();await panel.getByText(/^Aucun capteur trouvé pour : Pluie depuis minuit/).waitFor();assert.equal(await panel.getByLabel('Pluie depuis minuit',{exact:true}).count(),0);await noOverflow();await capture('weather-place-station');
  await tab('Eau et jardin').click();await panel.getByLabel('Restrictions d’eau (Vigieau)',{exact:true}).selectOption('sensor.vigieau');
  for(const label of ['Air','Pollens']){await tab(label).click();assert.equal(await tab(label).getAttribute('aria-selected'),'true');await noOverflow();await capture('weather-place-'+(label==='Air'?'air':'pollens'));}
  await tab('Eau et jardin').click();assert.equal(await panel.getByLabel('Restrictions d’eau (Vigieau)',{exact:true}).inputValue(),'sensor.vigieau');

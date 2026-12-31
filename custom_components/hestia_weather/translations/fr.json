@@ -75,6 +75,10 @@
             "data": {
               "temperature_entity": "Température extérieure",
               "humidity_entity": "Humidité extérieure"
+            },
+            "data_description": {
+              "temperature_entity": "À l’ombre. Sert à la carte, au ressenti et aux alertes de chaleur et de gel.",
+              "humidity_entity": "Sert au ressenti, au brouillard et au séchage du linge."
             }
           },
           "station_rain": {
@@ -86,8 +90,16 @@
               "rain_24h_entity": "Pluie sur 24 h",
               "weekly_rain_entity": "Pluie de la semaine",
               "monthly_rain_entity": "Pluie du mois",
-              "yearly_rain_entity": "Pluie de l’année",
-              "event_rain_entity": "Pluie de l’épisode"
+              "yearly_rain_entity": "Pluie de l’année"
+            },
+            "data_description": {
+              "rain_rate_entity": "Dit s’il pleut maintenant (mm/h) et déclenche l’alerte de forte pluie. Un cumul de la journée ne le dit pas.",
+              "rain_total_entity": "Sert à calculer la pluie du jour, de la semaine, du mois et de l’année.",
+              "daily_rain_entity": "La pluie du jour sur la carte. Sans lui, elle est calculée depuis le compteur total.",
+              "rain_24h_entity": "Pour le bilan de la pluie. Sans lui, calculée depuis le compteur total.",
+              "weekly_rain_entity": "Pour le bilan de la pluie. Sans lui, calculée depuis le compteur total.",
+              "monthly_rain_entity": "Pour le bilan de la pluie. Sans lui, calculée depuis le compteur total.",
+              "yearly_rain_entity": "Pour le bilan de la pluie. Sans lui, calculée depuis le compteur total."
             }
           },
           "station_wind": {
@@ -97,6 +109,12 @@
               "wind_gust_entity": "Rafales",
               "wind_bearing_entity": "Direction du vent",
               "max_daily_gust_entity": "Rafale maximale du jour"
+            },
+            "data_description": {
+              "wind_speed_entity": "Sert au ressenti et au vent affiché sur la carte.",
+              "wind_gust_entity": "Les pointes de vent : elles déclenchent l’alerte de vent fort.",
+              "wind_bearing_entity": "D’où vient le vent, sur la carte. Hestia Confort s’en sert pour ouvrir du côté abrité.",
+              "max_daily_gust_entity": "La plus forte rafale du jour sur la carte. Sans lui, calculée depuis les rafales."
             }
           },
           "station_sun": {
@@ -105,6 +123,11 @@
               "illuminance_entity": "Luminosité",
               "uv_index_entity": "Indice UV",
               "solar_radiation_entity": "Rayonnement solaire"
+            },
+            "data_description": {
+              "illuminance_entity": "Affichée en pastille sur la carte. Elle ne sert à aucun calcul.",
+              "uv_index_entity": "Déclenche l’alerte UV et s’affiche sur la carte.",
+              "solar_radiation_entity": "Mesure la force du soleil : sert au ressenti et à reconnaître un ciel dégagé."
             }
           },
           "station_specific": {
@@ -113,6 +136,11 @@
               "pressure_entity": "Pression",
               "dew_point_entity": "Point de rosée",
               "temperature_trend_entity": "Tendance de la température"
+            },
+            "data_description": {
+              "pressure_entity": "Sa tendance annonce le temps à venir : une forte baisse signale une dégradation.",
+              "dew_point_entity": "Sert à l’humidité ressentie. Sans lui, calculé depuis la température et l’humidité.",
+              "temperature_trend_entity": "Dit si la température monte ou descend. Sans lui, calculée depuis le thermomètre."
             }
           }
         }
@@ -239,6 +267,10 @@
             "data": {
               "temperature_entity": "Température extérieure",
               "humidity_entity": "Humidité extérieure"
+            },
+            "data_description": {
+              "temperature_entity": "À l’ombre. Sert à la carte, au ressenti et aux alertes de chaleur et de gel.",
+              "humidity_entity": "Sert au ressenti, au brouillard et au séchage du linge."
             }
           },
           "station_rain": {
@@ -250,8 +282,16 @@
               "rain_24h_entity": "Pluie sur 24 h",
               "weekly_rain_entity": "Pluie de la semaine",
               "monthly_rain_entity": "Pluie du mois",
-              "yearly_rain_entity": "Pluie de l’année",
-              "event_rain_entity": "Pluie de l’épisode"
+              "yearly_rain_entity": "Pluie de l’année"
+            },
+            "data_description": {
+              "rain_rate_entity": "Dit s’il pleut maintenant (mm/h) et déclenche l’alerte de forte pluie. Un cumul de la journée ne le dit pas.",
+              "rain_total_entity": "Sert à calculer la pluie du jour, de la semaine, du mois et de l’année.",
+              "daily_rain_entity": "La pluie du jour sur la carte. Sans lui, elle est calculée depuis le compteur total.",
+              "rain_24h_entity": "Pour le bilan de la pluie. Sans lui, calculée depuis le compteur total.",
+              "weekly_rain_entity": "Pour le bilan de la pluie. Sans lui, calculée depuis le compteur total.",
+              "monthly_rain_entity": "Pour le bilan de la pluie. Sans lui, calculée depuis le compteur total.",
+              "yearly_rain_entity": "Pour le bilan de la pluie. Sans lui, calculée depuis le compteur total."
             }
           },
           "station_wind": {
@@ -261,6 +301,12 @@
               "wind_gust_entity": "Rafales",
               "wind_bearing_entity": "Direction du vent",
               "max_daily_gust_entity": "Rafale maximale du jour"
+            },
+            "data_description": {
+              "wind_speed_entity": "Sert au ressenti et au vent affiché sur la carte.",
+              "wind_gust_entity": "Les pointes de vent : elles déclenchent l’alerte de vent fort.",
+              "wind_bearing_entity": "D’où vient le vent, sur la carte. Hestia Confort s’en sert pour ouvrir du côté abrité.",
+              "max_daily_gust_entity": "La plus forte rafale du jour sur la carte. Sans lui, calculée depuis les rafales."
             }
           },
           "station_sun": {
@@ -269,6 +315,11 @@
               "illuminance_entity": "Luminosité",
               "uv_index_entity": "Indice UV",
               "solar_radiation_entity": "Rayonnement solaire"
+            },
+            "data_description": {
+              "illuminance_entity": "Affichée en pastille sur la carte. Elle ne sert à aucun calcul.",
+              "uv_index_entity": "Déclenche l’alerte UV et s’affiche sur la carte.",
+              "solar_radiation_entity": "Mesure la force du soleil : sert au ressenti et à reconnaître un ciel dégagé."
             }
           },
           "station_specific": {
@@ -277,6 +328,11 @@
               "pressure_entity": "Pression",
               "dew_point_entity": "Point de rosée",
               "temperature_trend_entity": "Tendance de la température"
+            },
+            "data_description": {
+              "pressure_entity": "Sa tendance annonce le temps à venir : une forte baisse signale une dégradation.",
+              "dew_point_entity": "Sert à l’humidité ressentie. Sans lui, calculé depuis la température et l’humidité.",
+              "temperature_trend_entity": "Dit si la température monte ou descend. Sans lui, calculée depuis le thermomètre."
             }
           }
         }
