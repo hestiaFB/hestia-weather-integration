@@ -55,7 +55,7 @@ export const QUESTIONS:Question[]=[
    ['gaz',fr('Une chaudière gaz')],['fioul',fr('Une chaudière fioul')],['bois',fr('Un poêle ou un insert à bois')]]},
  {key:'appoint',title:fr('Et en appoint ?'),why:fr('Plusieurs réponses possibles.'),reads:{H:fr('ce qui chauffe sans être mesuré'),E:fr('ce que brûle le poêle et l’étiquette')},multi:true,none:[fr('Aucun'),fr('Seulement le chauffage principal')],
   options:[['radiateurs',fr('Des radiateurs électriques')],['clim',fr('Une clim réversible')],['poele',fr('Un poêle à granulés')],['bois',fr('Un poêle ou un insert à bois')]]},
- {key:'eau',title:fr('L’eau chaude vient…'),why:fr('Pour séparer l’eau chaude du chauffage dans la facture.'),reads:{E:fr('la part de l’eau chaude')},
+ {key:'eau',title:fr('L’eau chaude vient…'),why:fr('Pour séparer l’eau chaude du chauffage dans la facture.'),reads:{E:fr('proposer ou non de suivre un chauffe-eau')},
   options:[['ballon',fr('D’un ballon électrique')],['thermodynamique',fr('D’un ballon thermodynamique')],['chaudiere',fr('De la chaudière')],['solaire',fr('D’un chauffe-eau solaire')]]},
  {key:'habitants',title:fr('Combien de personnes vivent ici ?'),why:fr('Pour comparer la consommation à celle de foyers de même taille.'),reads:{E:fr('la consommation par personne et l’eau chaude')},number:[1,20,1,fr('personnes')]},
  {key:'occupation',title:fr('En semaine, la maison est…'),why:fr('Une maison vide l’après-midi n’a pas besoin d’être chaude, ni d’être prévenue.'),reads:{C:fr('ne prévenir personne quand la maison est vide')},
