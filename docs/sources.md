@@ -72,12 +72,12 @@ Les capteurs peuvent venir de [l’intégration Ecowitt](https://www.home-assist
 | Température et humidité extérieures | Thermomètre local, base du ressenti, de l’humidex, des points de rosée et de givre |
 | Vent moyen, direction, rafales, rafale maximale du jour | Ressenti, alertes de vent, cadre Vent |
 | Intensité de pluie, pluie depuis minuit | Pluie en cours, temps observé, cadre Pluie |
-| Pluie sur 24 h, semaine, mois, année, épisode, compteur total | Bilans de pluie, sans additionner les compteurs entre eux |
+| Pluie sur 24 h, semaine, mois, année, compteur total | Bilans de pluie, sans additionner les compteurs entre eux |
 | Pression | Cadre Pression et tendance |
 | Rayonnement solaire, UV, luminosité | Effet du soleil sur le ressenti, alerte UV |
 | Point de rosée, tendance de température | Gardés tels quels quand la station les donne |
 
-Chaque mesure est facultative. Sans mesure locale, les cadres de la carte utilisent le bulletin et le disent. Un capteur configuré qui devient indisponible n’est pas remplacé en silence : le repli est signalé. Les compteurs semaine et mois sont ceux de la station : ils suivent ses remises à zéro.
+Chaque mesure est facultative, et le panneau dit sous chacune à quoi elle sert. Ce que Hestia Weather calcule seul n’est pas demandé : le point de rosée quand il a la température et l’humidité, la rafale du jour et la tendance de la température avec l’historique, les cumuls de pluie avec un compteur total. Un capteur reconnu ou déjà choisi reste affiché. Sans mesure locale, les cadres de la carte utilisent le bulletin et le disent. Un capteur configuré qui devient indisponible n’est pas remplacé en silence : le repli est signalé. Les compteurs semaine et mois sont ceux de la station : ils suivent ses remises à zéro.
 
 ### Netatmo
 
@@ -217,7 +217,7 @@ Les clés sont les mêmes que dans le YAML de la carte avant la 2.0 : les régla
 | `station_history` | Calculer les cumuls de pluie et la rafale du jour depuis l’historique quand la station ne les donne pas (activé) |
 | `temperature_entity`, `humidity_entity`, `dew_point_entity`, `temperature_trend_entity` | Température, humidité, point de rosée, tendance en °C/h |
 | `wind_speed_entity`, `wind_gust_entity`, `wind_bearing_entity`, `max_daily_gust_entity` | Vent moyen, rafales, direction, rafale maximale du jour |
-| `rain_rate_entity`, `daily_rain_entity`, `rain_24h_entity`, `weekly_rain_entity`, `monthly_rain_entity`, `yearly_rain_entity`, `event_rain_entity`, `rain_total_entity` | Intensité, cumuls de la station, compteur total |
+| `rain_rate_entity`, `daily_rain_entity`, `rain_24h_entity`, `weekly_rain_entity`, `monthly_rain_entity`, `yearly_rain_entity`, `rain_total_entity` | Intensité, cumuls de la station, compteur total |
 | `pressure_entity` | Pression relative |
 | `solar_radiation_entity`, `uv_index_entity`, `illuminance_entity` | Rayonnement, UV, luminosité |
 | `atmo_area` | Zone Atmo France pour la qualité de l’air et les polluants |

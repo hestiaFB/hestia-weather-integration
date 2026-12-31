@@ -4,6 +4,7 @@ from pathlib import Path
 import sys
 import tempfile
 import unittest
+from types import SimpleNamespace
 from unittest import mock
 
 try:
@@ -206,6 +207,37 @@ class PanelTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(draft.view()["station"]["model"], "none")
         draft.change({"op": "station", "value": "gw2000a"})
         self.assertEqual(draft.sources["temperature_entity"], "sensor.gw2000a_outdoor_temperature")
+
+    async def test_every_question_says_what_it_is_for_and_the_useless_ones_are_left_out(self):
+        self.hass.states.async_set("sun.sun", "above_horizon", {"elevation": 20})
+        view = Draft.start(self.hass, None).view()
+        asked = [*view["prevision"]["fields"], *view["prevision"]["advanced"], *(f for g in view["station"]["groups"] for f in g["fields"])]
+        self.assertEqual([f["key"] for f in asked if not f["use"]], [])
+        keys = {f["key"] for f in asked}
+        self.assertTrue(keys.isdisjoint({"event_rain_entity", "sun_entity", "sun_elevation_entity", "max_daily_gust_entity", "temperature_trend_entity"}))
+        # Another sun, chosen before, stays on the screen: nobody loses a choice.
+        entry = SimpleNamespace(entry_id="sun-test", options={"weather_entity": "weather.maison", "sun_elevation_entity": "sensor.sun_height"})
+        self.assertEqual([f["key"] for f in Draft.start(self.hass, entry).view()["prevision"]["advanced"]], ["sun_elevation_entity"])
+
+    async def test_the_assistant_keeps_the_answers_it_no_longer_asks(self):
+        from custom_components.hestia_weather.config_flow import HestiaWeatherConfigFlow
+        flow = HestiaWeatherConfigFlow()
+        flow.hass = self.hass
+        flow.sources = {"weather_entity": "weather.maison", "station_model": "gw2000a", "event_rain_entity": "sensor.event", "max_daily_gust_entity": "",
+                        "season_entity": ""}
+        form = await flow.async_step_station_sensors()
+        shown = {str(k) for part in form["data_schema"].schema.values() for k in part.schema.schema}
+        self.assertIn("wind_gust_entity", shown)
+        self.assertTrue(shown.isdisjoint({"event_rain_entity", "max_daily_gust_entity", "temperature_trend_entity"}))
+        await flow.async_step_station_sensors({"station_wind": {"wind_gust_entity": "sensor.gw2000a_wind_gust"}})
+        self.assertEqual(flow.sources["event_rain_entity"], "sensor.event")
+        self.assertEqual(flow.sources["max_daily_gust_entity"], "")
+        self.assertEqual(flow.sources["wind_gust_entity"], "sensor.gw2000a_wind_gust")
+        form = await flow.async_step_weather()
+        self.assertNotIn("season_entity", {str(k) for k in form["data_schema"].schema})
+        await flow.async_step_weather({"weather_entity": "weather.maison", "advanced": {"forecast_source": "Mon service"}})
+        self.assertEqual((flow.sources["season_entity"], flow.sources["forecast_source"]), ("", "Mon service"))
+        self.assertNotIn("sun_entity", flow.sources)
 
     async def test_a_mean_wind_chosen_for_the_gusts_is_flagged_with_the_right_one(self):
         draft = Draft.start(self.hass, None)

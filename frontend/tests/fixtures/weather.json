@@ -22,7 +22,6 @@
         {
           "key": "weather_entity",
           "label": "Service météo",
-          "help": "Les prévisions heure par heure et jour par jour, par exemple Météo-France ou MétéoSuisse. Une station facultative ajoute les mesures chez vous.",
           "value": "weather.maison",
           "entity": {
             "id": "weather.maison",
@@ -43,69 +42,40 @@
           ],
           "warning": "",
           "recognized": [],
-          "better": null
+          "better": null,
+          "use": "Donne toutes les prévisions. C’est le seul réglage obligatoire.",
+          "help": "Les prévisions heure par heure et jour par jour, par exemple Météo-France ou MétéoSuisse. Une station facultative ajoute les mesures chez vous."
         },
         {
           "key": "vigilance_entity",
           "label": "Vigilance officielle",
-          "help": "Les alertes officielles de Météo-France ou de MétéoSuisse s’ajoutent à celles que calcule Hestia-FB.",
           "value": "",
           "entity": null,
           "need": "Facultatif",
           "options": [],
           "warning": "Aucun capteur de vigilance trouvé : installez Météo-France ou MeteoSwiss pour votre région, puis « Rechercher à nouveau ».",
           "recognized": [],
-          "better": null
+          "better": null,
+          "use": "Ajoute les alertes officielles à celles que calcule Hestia-FB.",
+          "help": ""
         },
         {
           "key": "season_entity",
           "label": "Saison",
-          "help": "Sans capteur, la saison suit la date.",
           "value": "",
           "entity": null,
           "need": "Facultatif",
           "options": [],
           "warning": "",
           "recognized": [],
-          "better": null
+          "better": null,
+          "use": "La saison affichée sur la carte. Sans capteur, elle suit la date.",
+          "help": ""
         }
       ],
       "location": "",
       "location_placeholder": "Maison",
-      "advanced": [
-        {
-          "key": "sun_entity",
-          "label": "Soleil",
-          "help": "",
-          "value": "",
-          "entity": null,
-          "need": "Facultatif",
-          "options": [],
-          "warning": "",
-          "recognized": [],
-          "better": null
-        },
-        {
-          "key": "sun_elevation_entity",
-          "label": "Hauteur du soleil",
-          "help": "",
-          "value": "",
-          "entity": null,
-          "need": "Facultatif",
-          "options": [
-            {
-              "id": "sensor.gw2000a_wind_direction",
-              "name": "sensor.gw2000a_wind_direction",
-              "state": "270 °",
-              "available": true,
-              "missing": false
-            }
-          ],
-          "warning": "",
-          "recognized": [],
-          "better": null
-        }
-      ],
+      "advanced": [],
       "forecast_source": ""
     },
     "station": {
@@ -155,7 +125,6 @@
             {
               "key": "temperature_entity",
               "label": "Température extérieure",
-              "help": "La température dehors, à l’ombre.",
               "value": "sensor.gw2000a_outdoor_temperature",
               "entity": {
                 "id": "sensor.gw2000a_outdoor_temperature",
@@ -178,12 +147,13 @@
               "recognized": [
                 "sensor.gw2000a_outdoor_temperature"
               ],
-              "better": null
+              "better": null,
+              "use": "À l’ombre. Sert à la carte, au ressenti et aux alertes de chaleur et de gel.",
+              "help": ""
             },
             {
               "key": "humidity_entity",
               "label": "Humidité extérieure",
-              "help": "",
               "value": "sensor.outdoor_humidity",
               "entity": {
                 "id": "sensor.outdoor_humidity",
@@ -206,7 +176,9 @@
               "recognized": [
                 "sensor.outdoor_humidity"
               ],
-              "better": null
+              "better": null,
+              "use": "Sert au ressenti, au brouillard et au séchage du linge.",
+              "help": ""
             }
           ]
         },
@@ -217,7 +189,6 @@
             {
               "key": "rain_rate_entity",
               "label": "Intensité de la pluie",
-              "help": "Dit s’il pleut maintenant (mm/h). Un cumul de la journée ne le dit pas.",
               "value": "sensor.gw2000a_rain_rate",
               "entity": {
                 "id": "sensor.gw2000a_rain_rate",
@@ -240,79 +211,74 @@
               "recognized": [
                 "sensor.gw2000a_rain_rate"
               ],
-              "better": null
+              "better": null,
+              "use": "Dit s’il pleut maintenant (mm/h) et déclenche l’alerte de forte pluie. Un cumul de la journée ne le dit pas.",
+              "help": ""
             },
             {
               "key": "daily_rain_entity",
               "label": "Pluie depuis minuit",
-              "help": "",
               "value": "",
               "entity": null,
               "need": "Facultatif",
               "options": [],
               "warning": "",
               "recognized": [],
-              "better": null
+              "better": null,
+              "use": "La pluie du jour sur la carte. Sans lui, elle est calculée depuis le compteur total.",
+              "help": ""
             },
             {
               "key": "rain_24h_entity",
               "label": "Pluie sur 24 h",
-              "help": "",
               "value": "",
               "entity": null,
               "need": "Facultatif",
               "options": [],
               "warning": "",
               "recognized": [],
-              "better": null
+              "better": null,
+              "use": "Pour le bilan de la pluie. Sans lui, calculée depuis le compteur total.",
+              "help": ""
             },
             {
               "key": "weekly_rain_entity",
               "label": "Pluie de la semaine",
-              "help": "",
               "value": "",
               "entity": null,
               "need": "Facultatif",
               "options": [],
               "warning": "",
               "recognized": [],
-              "better": null
+              "better": null,
+              "use": "Pour le bilan de la pluie. Sans lui, calculée depuis le compteur total.",
+              "help": ""
             },
             {
               "key": "monthly_rain_entity",
               "label": "Pluie du mois",
-              "help": "",
               "value": "",
               "entity": null,
               "need": "Facultatif",
               "options": [],
               "warning": "",
               "recognized": [],
-              "better": null
+              "better": null,
+              "use": "Pour le bilan de la pluie. Sans lui, calculée depuis le compteur total.",
+              "help": ""
             },
             {
               "key": "yearly_rain_entity",
               "label": "Pluie de l’année",
-              "help": "",
               "value": "",
               "entity": null,
               "need": "Facultatif",
               "options": [],
               "warning": "",
               "recognized": [],
-              "better": null
-            },
-            {
-              "key": "event_rain_entity",
-              "label": "Pluie de l’épisode",
-              "help": "",
-              "value": "",
-              "entity": null,
-              "need": "Facultatif",
-              "options": [],
-              "warning": "",
-              "recognized": [],
-              "better": null
+              "better": null,
+              "use": "Pour le bilan de la pluie. Sans lui, calculée depuis le compteur total.",
+              "help": ""
             }
           ]
         },
@@ -323,7 +289,6 @@
             {
               "key": "wind_speed_entity",
               "label": "Vent moyen",
-              "help": "",
               "value": "sensor.gw2000a_wind_speed",
               "entity": {
                 "id": "sensor.gw2000a_wind_speed",
@@ -346,12 +311,13 @@
               "recognized": [
                 "sensor.gw2000a_wind_speed"
               ],
-              "better": null
+              "better": null,
+              "use": "Sert au ressenti et au vent affiché sur la carte.",
+              "help": ""
             },
             {
               "key": "wind_gust_entity",
               "label": "Rafales",
-              "help": "Les pointes de vent : elles déclenchent l’alerte de vent fort.",
               "value": "sensor.gw2000a_wind_gust",
               "entity": {
                 "id": "sensor.gw2000a_wind_gust",
@@ -374,12 +340,13 @@
               "recognized": [
                 "sensor.gw2000a_wind_gust"
               ],
-              "better": null
+              "better": null,
+              "use": "Les pointes de vent : elles déclenchent l’alerte de vent fort.",
+              "help": ""
             },
             {
               "key": "wind_bearing_entity",
               "label": "Direction du vent",
-              "help": "D’où vient le vent, en degrés.",
               "value": "sensor.gw2000a_wind_direction",
               "entity": {
                 "id": "sensor.gw2000a_wind_direction",
@@ -402,19 +369,9 @@
               "recognized": [
                 "sensor.gw2000a_wind_direction"
               ],
-              "better": null
-            },
-            {
-              "key": "max_daily_gust_entity",
-              "label": "Rafale maximale du jour",
-              "help": "",
-              "value": "",
-              "entity": null,
-              "need": "Facultatif",
-              "options": [],
-              "warning": "",
-              "recognized": [],
-              "better": null
+              "better": null,
+              "use": "D’où vient le vent, sur la carte. Hestia Confort s’en sert pour ouvrir du côté abrité.",
+              "help": ""
             }
           ]
         },
@@ -425,38 +382,41 @@
             {
               "key": "illuminance_entity",
               "label": "Luminosité",
-              "help": "",
               "value": "",
               "entity": null,
               "need": "Facultatif",
               "options": [],
               "warning": "",
               "recognized": [],
-              "better": null
+              "better": null,
+              "use": "Affichée en pastille sur la carte. Elle ne sert à aucun calcul.",
+              "help": ""
             },
             {
               "key": "uv_index_entity",
               "label": "Indice UV",
-              "help": "",
               "value": "",
               "entity": null,
               "need": "Facultatif",
               "options": [],
               "warning": "",
               "recognized": [],
-              "better": null
+              "better": null,
+              "use": "Déclenche l’alerte UV et s’affiche sur la carte.",
+              "help": ""
             },
             {
               "key": "solar_radiation_entity",
               "label": "Rayonnement solaire",
-              "help": "",
               "value": "",
               "entity": null,
               "need": "Facultatif",
               "options": [],
               "warning": "",
               "recognized": [],
-              "better": null
+              "better": null,
+              "use": "Mesure la force du soleil : sert au ressenti et à reconnaître un ciel dégagé.",
+              "help": ""
             }
           ]
         },
@@ -467,38 +427,15 @@
             {
               "key": "pressure_entity",
               "label": "Pression",
-              "help": "",
               "value": "",
               "entity": null,
               "need": "Facultatif",
               "options": [],
               "warning": "",
               "recognized": [],
-              "better": null
-            },
-            {
-              "key": "dew_point_entity",
-              "label": "Point de rosée",
-              "help": "",
-              "value": "",
-              "entity": null,
-              "need": "Facultatif",
-              "options": [],
-              "warning": "",
-              "recognized": [],
-              "better": null
-            },
-            {
-              "key": "temperature_trend_entity",
-              "label": "Tendance de la température",
-              "help": "",
-              "value": "",
-              "entity": null,
-              "need": "Facultatif",
-              "options": [],
-              "warning": "",
-              "recognized": [],
-              "better": null
+              "better": null,
+              "use": "Sa tendance annonce le temps à venir : une forte baisse signale une dégradation.",
+              "help": ""
             }
           ]
         }
@@ -633,7 +570,74 @@
     },
     "needs": [
       "Vigilance officielle : il faut la vigilance officielle"
-    ]
+    ],
+    "alert_places": {
+      "kinds": [
+        {
+          "value": "official",
+          "label": "Vigilances officielles"
+        },
+        {
+          "value": "storm",
+          "label": "Orages"
+        },
+        {
+          "value": "rain",
+          "label": "Pluie"
+        },
+        {
+          "value": "wind",
+          "label": "Vent"
+        },
+        {
+          "value": "temperature",
+          "label": "Chaleur, froid et gel"
+        },
+        {
+          "value": "fog",
+          "label": "Brouillard"
+        },
+        {
+          "value": "uv",
+          "label": "Indice UV"
+        },
+        {
+          "value": "air",
+          "label": "Air et pollens"
+        },
+        {
+          "value": "water",
+          "label": "Restrictions d’eau (Vigieau)"
+        },
+        {
+          "value": "fire",
+          "label": "Feux de forêt (PyroVeille)"
+        },
+        {
+          "value": "river",
+          "label": "Rivière (CrueVeille)"
+        },
+        {
+          "value": "pressure",
+          "label": "Pression"
+        }
+      ],
+      "choices": [
+        {
+          "value": "all",
+          "label": "Partout"
+        },
+        {
+          "value": "frise",
+          "label": "Frise seulement"
+        },
+        {
+          "value": "never",
+          "label": "Jamais"
+        }
+      ],
+      "values": {}
+    }
   },
   "error": ""
 }

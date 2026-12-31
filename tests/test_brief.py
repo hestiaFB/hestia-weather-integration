@@ -33,7 +33,7 @@ def weather(temperature: float | None = 20, feels: float | None = 20, heat_index
         feel=Feel(feels, "heat_index" if heat_index is not None else "thermometer", Effects(wind=wind_effect), None if feels is None or temperature is None else feels - temperature,
                   "", "", "", ""),
         wind=Wind(wind, gust, None, None, None, None, "", "", "", "", NO_TREND),
-        rain=Rain(rain, 0, None, None, None, None, None, None, "", None, None), pressure=None, pressure_trend=NO_TREND, temperature_trend=None,
+        rain=Rain(rain, 0, None, None, None, None, None, "", None, None), pressure=None, pressure_trend=NO_TREND, temperature_trend=None,
         solar=None, sunshine=False, uv=uv, uv_text="", lux=None, sun_elevation=30, sunrise=6.5, sunset=21, condition=condition, observed=observed,
         observed_fog=False, forecast_condition=condition, title="", subtitle="", alert=None, level=Level.OPTIMIZED, forecast_available=True)
 

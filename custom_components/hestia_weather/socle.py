@@ -27,9 +27,9 @@ from homeassistant.helpers.storage import Store
 
 from .engine import legacy
 
-SOCLE_VERSION = (1, 28)
+SOCLE_VERSION = (1, 30)
 # Which copy of a same version is the newest: written by copier.sh when the socle changes (EMPREINTE), equal in ui.ts.
-SOCLE_BUILD = "20261207.1819"
+SOCLE_BUILD = "20261230.2201"
 # 1.1: an optional `tab`, the tab's own name when it is not the brick's (« Météo » for Hestia Weather).
 # 1.2: async_register_card, the brick's card on every dashboard, also as a dashboard resource.
 # 1.3: the home page says « À découvrir » and « Voir » for the bricks not installed (same contract as 1.2).
@@ -85,8 +85,11 @@ SOCLE_BUILD = "20261207.1819"
 # 1.27: a room may be « open to » another (a kitchen open to the living room): one space, its surface said once, its
 #       heating that of the room it opens to. Each room gives `open_to` (None, or the id of the room it opens to) and
 #       `space` (the id of its space's first room); the home gives `spaces`. Still version 1, only added keys.
+# 1.29: a registration may say `complement_of` (a brick's domain): it adds to that brick and is not one itself (« Veilleur
+#       malgré lui », a visual add-on of Hestia Weather). No door, no place on the map of the bricks nor in their state:
+#       one line under « Compléments » on the home page, one link in its brick's menu. An older copy shows it as a brick.
 # The shell's custom element carries its version: two copies never fight over one name.
-ELEMENT = "hestia-socle-1-28"
+ELEMENT = "hestia-socle-1-30"
 KEY = "hestia_socle"
 STORE_VERSION = 1
 PANEL = "hestia"
@@ -109,7 +112,8 @@ _LOGGER = logging.getLogger(__name__)
 
 
 async def async_register_brick(hass, brick, shell_url):
-    """Register a brick: {domain, name, slug, version, icon, module_url, element, status, legacy_path} and, since 1.1, `tab`."""
+    """Register a brick: {domain, name, slug, version, icon, module_url, element, status, legacy_path} and, since 1.1, `tab`.
+    A visual add-on of another brick also gives `complement_of`, that brick's domain (1.29)."""
     data = hass.data.setdefault(KEY, {"bricks": {}, "panel": None})
     await _load_settings(hass, data)
     shell_url, brick = await _served(hass, shell_url, brick)
@@ -803,7 +807,7 @@ async def async_overview(hass, language=None):
     listed = sorted([*bricks.values(), *former], key=_order)
     # Read together: a slow brick (5 s at most) does not add its wait to the others'.
     statuses = await asyncio.gather(*(_status(hass, brick, language) for brick in listed))
-    result = [{**{k: brick.get(k) for k in ("domain", "name", "slug", "version", "icon", "module_url", "element", "tab", "navigation", "menu")},
+    result = [{**{k: brick.get(k) for k in ("domain", "name", "slug", "version", "icon", "module_url", "element", "tab", "navigation", "menu", "complement_of")},
                "status": status} for brick, status in zip(listed, statuses)]
     shown = {b["domain"] for b in listed} | {b["name"] for b in listed}
     others = [{**c, "installed": c["domain"] in hass.config.components,

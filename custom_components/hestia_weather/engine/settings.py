@@ -89,6 +89,7 @@ class Settings:
     monthly_rain_entity: str | None = None
     yearly_rain_entity: str | None = None
     event_rain_entity: str | None = None
+    """Asked until 4.9.0 and read by nothing: only kept, so that an older version finds its answer again."""
     pressure_entity: str | None = None
     solar_radiation_entity: str | None = None
     station_shade: str | None = None
@@ -163,7 +164,8 @@ class Settings:
 
     def entity_ids(self) -> set[str]:
         """Every sensor the engine reads: a change of one of them means a new calculation."""
-        ids = {getattr(self, f.name) for f in fields(self) if f.name.endswith("_entity") and getattr(self, f.name)}
+        ids = {getattr(self, f.name) for f in fields(self)
+               if f.name.endswith("_entity") and f.name != "event_rain_entity" and getattr(self, f.name)}
         ids |= set(self.atmo.values()) | set(self.waqi.values()) | {p.entity_id for p in self.pollens}
         ids |= {p.station_state_entity for p in self.pollens if p.station_state_entity}
         ids |= {entity for p in self.pollens for entity in (p.updated_entity, p.data_date_entity, p.error_entity) if entity}

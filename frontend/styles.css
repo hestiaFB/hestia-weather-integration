@@ -90,7 +90,7 @@ ul{padding-left:22px}
 .room-menu .room-menu-row{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
 /* Socle 1.21: a source to choose is a row with a radio on the right, like Confort's lists. */
 .nk-radio{width:22px;height:22px;min-height:0;margin:0;padding:0;accent-color:var(--primary-color);flex:none}
-.nk-row-lab label{cursor:pointer}.nk-row-lab .warn{color:var(--nk-todo)}.nk-more-note{margin:12px 16px 4px}
+.nk-row-lab label{cursor:pointer}.nk-row-lab .warn{color:var(--nk-todo)}.nk-more-note{margin:12px 16px 4px}.nk-more-note ul{margin:0;padding-left:18px;font-size:var(--nw-fs-small,13px);color:var(--nw-muted)}
 /* Station › Emplacement (emplacement.ts, docs/STATION-EMPLACEMENT.md): blue a side or a measure that is fine, dashed grey
    a side the wind is hindered from, plain grey what Hestia takes care of. Neither orange nor green: nothing to do. */
 .pl-ctl{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
