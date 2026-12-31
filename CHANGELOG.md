@@ -1,4 +1,4 @@
-## 4.9.1 — Moins de réglages, et à quoi ils servent
+## 4.9.1b1 — Moins de réglages, et à quoi ils servent
 
 ### 🚀 Nouveautés
 - Chaque réglage dit sous son nom à quoi il sert (#80)
