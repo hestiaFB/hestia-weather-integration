@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { span, tame } from '../src/ui/scene/draw';
 import { palette, read, type SceneProps } from '../src/ui/scene/light';
+import { closing, inks } from '../src/ui/scene/clouds';
 import { cloudInk, clouding, moving, picture, twinkling } from '../src/ui/scene/sky';
 
 // The paper's grain is a canvas image: the browser draws it, not this test.
@@ -11,7 +12,7 @@ const base: SceneProps = { condition: 'sunny', detail: '', season: 'summer', pla
   moonPhase: .4, moonrise: 17, moonset: 4, smoke: true, snowCover: false, skyOnly: false };
 const draw = (p: Partial<SceneProps>, low = false) => {
   const s = { ...base, ...p }, o = read(s), q = palette(o), { sky, land } = picture(s, o, q, 'u', [180, 606, 46]);
-  return { o, sky, land, clouds: clouding(o, 'u', low), moving: moving(s, o, q, 'u', low), all: [sky, land, clouding(o, 'u', low), moving(s, o, q, 'u', low), twinkling(o), ...cloudInk(o)].join('') };
+  return { o, sky, land, clouds: clouding(o, 'u', low, 4, s.skyOnly), moving: moving(s, o, q, 'u', low), all: [sky, land, clouding(o, 'u', low, 4, s.skyOnly), moving(s, o, q, 'u', low), twinkling(o), ...Object.values(inks(o, q, cloudInk(o)))].join('') };
 };
 const count = (text: string, part: string) => text.split(part).length - 1;
 const CONDITIONS = ['sunny', 'clear-night', 'partlycloudy', 'cloudy', 'fog', 'rainy', 'pouring', 'lightning', 'lightning-rainy', 'snowy', 'snowy-rainy', 'hail', 'windy', 'windy-variant', 'exceptional', 'unknown'];
@@ -46,6 +47,22 @@ describe('The sky and its places', () => {
   it('keeps the land in front of the clouds, and draws none in the sky alone', () => {
     expect(draw({ condition: 'cloudy' }).land).not.toBe('');
     expect(draw({ condition: 'cloudy', skyOnly: true }).land).toBe('');
+  });
+  it('closes the sky under rain, snow and storms, nearly so under showers, and leaves it open in sunny spells', () => {
+    const sky = (condition: string, detail = '') => closing(read({ ...base, condition, detail }));
+    for (const [c, d] of [['cloudy', 'overcast'], ['rainy'], ['pouring'], ['lightning-rainy'], ['snowy'], ['hail']]) expect(sky(c, d), `${c} ${d}`).toBe(1);
+    for (const [c, d] of [['cloudy'], ['rainy', 'showers'], ['snowy', 'snow-showers'], ['windy-variant']]) { expect(sky(c, d), `${c} ${d}`).toBeGreaterThan(.5); expect(sky(c, d), `${c} ${d}`).toBeLessThan(1); }
+    for (const [c, d] of [['partlycloudy'], ['partlycloudy', 'few'], ['sunny'], ['fog']]) expect(sky(c, d), `${c} ${d}`).toBe(0);
+    expect(count(draw({ condition: 'partlycloudy' }).clouds, 'class="lone"')).toBe(4);
+    expect(draw({ condition: 'sunny' }).clouds).toBe('');
+  });
+  it('draws no two clouds alike, and moves only the row in front', () => {
+    const { clouds } = draw({ condition: 'rainy' }), shapes = [...clouds.matchAll(/ d="([^"]+)"/g)].map(m => m[1]);
+    expect(shapes.length).toBeGreaterThan(30);
+    expect(new Set(shapes).size).toBe(shapes.length);
+    expect(count(clouds, 'class="band"')).toBe(3);
+    expect(count(clouds, 'class="row"')).toBe(1);
+    expect(count(draw({ condition: 'rainy' }, true).clouds, 'class="band"')).toBe(2);
   });
   it('shows the sun by day and the moon by night, whatever the times of the moon', () => {
     expect(read(base)).toMatchObject({ up: true, showSun: true });

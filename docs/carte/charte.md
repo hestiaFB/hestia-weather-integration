@@ -85,7 +85,8 @@ Le ciel derrière le bandeau :
 
 - **soleil** : un grand disque entier avec ses rayons qui tournent lentement, plus gros et plus chaud en été ;
 - **lune** : des cratères (un creux ombré, un bord éclairé) ;
-- **nuages, orages et vent** : ceux de la carte (nuages dessinés, éclairs avec flash, rafales en volutes) ;
+- **nuages** : huit formes, retournées et étirées au hasard. Ciel couvert, pluie, orage, neige et grêle : trois rangs serrés, dont seul celui de devant dérive (les deux autres ne coûtent rien) ; quelques trous sous des averses ; quelques nuages seulement par éclaircies. Quand le temps change, chacun se forme ou s’efface à sa place, en huit secondes ;
+- **orages et vent** : éclairs avec flash, rafales en volutes ;
 - **neige** : elle tombe droit en se balançant doucement, sur quatre profondeurs, avec de gros flocons au premier plan. Les nuages de neige sont gris, pour que les flocons blancs se voient. Une couche blanche se forme au sol et s’épaissit en 40 s ;
 - **grêle** : elle rebondit deux fois sur le bas du cadre, puis fond ;
 - **pluie, orage et grêle** : l’eau au sol miroite, avec des éclaboussures et des ondes.

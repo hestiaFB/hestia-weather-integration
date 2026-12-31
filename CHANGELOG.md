@@ -1,6 +1,9 @@
-## 4.9.1b1 — Moins de réglages, et à quoi ils servent
+## 4.10.0 — De nouveaux nuages, et moins de réglages
 
 ### 🚀 Nouveautés
+- Ciel couvert, pluie, orage, neige et grêle : trois rangs de nuages serrés (#84)
+- Huit formes de nuages : deux voisins ne se ressemblent plus (#84)
+- Quand le temps change, les nuages se forment et s’effacent chacun à leur place (#84)
 - Chaque réglage dit sous son nom à quoi il sert (#80)
 - Ce que Hestia Weather calcule seul n’est plus demandé : point de rosée, rafale du jour, soleil… (#80)
 - La pluie de l’épisode, qui ne servait à rien, n’est plus demandée (#80)
