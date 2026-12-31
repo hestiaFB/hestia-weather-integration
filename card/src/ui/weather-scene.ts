@@ -12,12 +12,15 @@ import { property } from 'lit/decorators.js';
 
 import { define } from './define';
 import { bright, clamp, f, GY, HX, span, tame, VH, VW } from './scene/draw';
+import { inks } from './scene/clouds';
 import { palette, read, type SceneProps } from './scene/light';
 import { cloudInk, clouding, moving, picture, twinkling } from './scene/sky';
 
 let scenes=0;
 /** The land is widened by steps of this many units: a resize does not redraw it at every pixel. */
 const STEP=20;
+/** Another weather: how long the old sky takes to melt into the new one, in ms (the longest of the animations below). */
+const MELT=8200;
 
 @define('hestia-weather-scene')
 export class HestiaWeatherScene extends LitElement implements SceneProps {
@@ -59,6 +62,14 @@ export class HestiaWeatherScene extends LitElement implements SceneProps {
   private stale=true;
   private frame=0;
   private movingKey='';
+  private cloudKey='';
+  /** The weather shown, and whether it changed out of sight: only a change that can be watched melts. */
+  private weather='';
+  private unseen=false;
+  /** The scene's width for a height of one: the clouds are laid for a little more. */
+  private ratio=0;
+  private sheet=0;
+  private melting=0;
   private arc=[0,0,0];
   private sides=[0,0];
   private darkTheme=false;
@@ -76,7 +87,7 @@ export class HestiaWeatherScene extends LitElement implements SceneProps {
   }
   disconnectedCallback() {
     super.disconnectedCallback();document.removeEventListener('visibilitychange',this.play);
-    this.intersection?.disconnect();this.resize?.disconnect();cancelAnimationFrame(this.frame);this.frame=0;
+    this.intersection?.disconnect();this.resize?.disconnect();this.settle();cancelAnimationFrame(this.frame);this.frame=0;
   }
   protected render() {return html`<i class="probe" @transitionend=${this.theme}></i><div class="still"></div><div class="fx0"></div><div class="cl"></div><div class="land"></div><div class="fx"></div>`;}
   protected firstUpdated() {this.theme();}
@@ -99,7 +110,7 @@ export class HestiaWeatherScene extends LitElement implements SceneProps {
   };
   /** Drawn once per frame at most, and only when it can be seen. */
   private ask() {
-    this.stale=true;
+    this.stale=true;if(!this.seen||document.hidden) this.unseen=true;
     if(this.seen&&!this.frame) this.frame=requestAnimationFrame(()=>{this.frame=0;this.draw();});
   }
   /** Where the picture lands: it covers the box, on its ground, the house at --nw-house-x of the width; the sun and the moon cross what is left in sight.
@@ -114,27 +125,54 @@ export class HestiaWeatherScene extends LitElement implements SceneProps {
   private draw() {
     const at=this.frameAt();if(!at||!this.hasUpdated) return;
     this.stale=false;this.arc=at.arc;this.sides=at.sides;span(...at.sides);
-    const o=read(this),q=palette(o),low=this.quality==='low',pic=picture(this,o,q,this.uid,at.arc),cl=this.layer('cl'),dim=this.tamed&&this.darkTheme;
-    const tone=(drawing:string)=>this.tamed?tame(drawing,this.darkTheme):drawing;this.toggleAttribute('dim',dim);
-    this.layer('still').innerHTML=tone(pic.sky);this.layer('land').innerHTML=tone(pic.land);
+    const o=read(this),q=palette(o),low=this.quality==='low',cl=this.layer('cl'),dim=this.tamed&&this.darkTheme,weather=`${o.c}|${o.d}`;
+    // Another weather, before one's eyes: the old sky melts into the new one, each cloud forms or fades where it stands. Anything else (the hour, a resize) shows at once.
+    const melt=!!this.weather&&weather!==this.weather&&!this.unseen&&this.animated&&!matchMedia('(prefers-reduced-motion:reduce)').matches;
+    if(weather!==this.weather) this.sheet++;
+    this.weather=weather;this.unseen=false;
+    // Two skies may stand together for a moment: each weather has its own names for its gradients.
+    const uid=`${this.uid}w${this.sheet}`,pic=picture(this,o,q,uid,at.arc,melt||!!this.melting),tone=(drawing:string)=>this.tamed?tame(drawing,this.darkTheme):drawing;this.toggleAttribute('dim',dim);
+    this.lay('still',tone(pic.sky),melt);this.lay('land',tone(pic.land),melt);
     this.darkSky=bright(q.sky[1])<.52;this.toggleAttribute('deep',this.darkTheme||this.darkSky);
     // What moves is only rebuilt when more than the minute changes: the rain never starts again while the day goes by.
     const key=JSON.stringify([o.c,o.d,o.season,this.place,this.wind,this.gust,this.smoke,this.snowCover,this.skyOnly,low,at.sides,o.up,o.moonUp,Math.round(o.dusk*5),o.lit,this.tamed,dim]);
-    if(key!==this.movingKey) {
-      this.movingKey=key;const clouds=tone(clouding(o,this.uid,low));
-      this.layer('fx').innerHTML=tone(moving(this,o,q,this.uid,low));this.layer('fx0').innerHTML=tone(twinkling(o));cl.innerHTML=clouds?`<div>${clouds}</div>`:'';
+    if(key!==this.movingKey) {this.movingKey=key;this.layer('fx').innerHTML=tone(moving(this,o,q,uid,low));this.layer('fx0').innerHTML=tone(twinkling(o));}
+    this.ratio=this.clouded(this.ratio)?this.ratio:Math.ceil(this.clientWidth/this.clientHeight+.5);
+    const cloudKey=JSON.stringify([weather,o.windy,this.skyOnly,low,this.ratio,this.tamed,dim]);
+    if(cloudKey!==this.cloudKey) {
+      this.cloudKey=cloudKey;const drawn=clouding(o,uid,low,this.ratio,this.skyOnly);
+      if(melt) for(const e of cl.children) e.className='going';else cl.replaceChildren();
+      if(drawn) cl.insertAdjacentHTML('beforeend',`<div${melt?' class="coming"':''}>${tone(drawn)}</div>`);
     }
-    const [rear,near]=cloudInk(o).map(tone);cl.style.setProperty('--cl1',rear);cl.style.setProperty('--cl2',near);
+    const now=cl.querySelector<HTMLElement>(':scope>div:not(.going)');
+    if(now) for(const [name,colour] of Object.entries(inks(o,q,cloudInk(o)))) now.style.setProperty(name,tone(colour));
+    if(melt) {clearTimeout(this.melting);this.melting=window.setTimeout(this.settle,MELT);}
     this.fit(at);
   }
+  /** A still picture takes the place of another: at once, or while the old one melts over it. */
+  private lay(name:string,drawing:string,melt:boolean) {
+    const box=this.layer(name),was=box.querySelector(':scope>svg:not(.melt)');
+    if(melt) {box.querySelectorAll(':scope>.melt').forEach(e=>e.remove());was?.classList.add('melt');box.classList.toggle('rise',!was&&!!drawing);}
+    else was?.remove();
+    box.insertAdjacentHTML('afterbegin',drawing);
+  }
+  /** The change of weather is over: what is gone is removed, what came no longer moves on its own. */
+  private settle=()=>{
+    if(!this.melting) return;
+    clearTimeout(this.melting);this.melting=0;this.ask();
+    this.renderRoot.querySelectorAll('.melt,.going').forEach(e=>e.remove());this.layer('land').classList.remove('rise');
+    this.layer('cl').firstElementChild?.removeAttribute('class');
+  };
+  /** The clouds drawn for this ratio still cover the scene, without too many of them out of sight. */
+  private clouded(ratio:number) {const now=this.clientWidth/this.clientHeight;return ratio>=now&&ratio<now+3;}
   private fit(at=this.frameAt()) {
     if(!at||!this.hasUpdated) return;
     const {k,H,x,y}=at,[left,right]=this.sides,cl=this.layer('cl');
-    for(const n of ['still','land']) {const g=this.layer(n).firstElementChild as SVGElement|null;if(g) g.style.cssText=`left:${f(x-left*k)}px;top:${y}px;width:${Math.ceil((VW+left+right)*k)}px;height:${Math.ceil(H)}px`;}
+    for(const n of ['still','land']) {const g=this.layer(n).querySelector<SVGElement>(':scope>svg:not(.melt)');if(g) g.style.cssText=`left:${f(x-left*k)}px;top:${y}px;width:${Math.ceil((VW+left+right)*k)}px;height:${Math.ceil(H)}px`;}
     for(const n of ['fx0','fx']) this.layer(n).style.transform=`translate(${x}px,${y}px) scale(${k})`;
     cl.style.setProperty('--gh',`${this.skyOnly?0:f((VH-GY)*k)}px`);cl.classList.toggle('bare',this.skyOnly);
     // Another width shows another part of the sky: the sun moves with it, and the land may need another stretch.
-    if(at.arc.some((v,i)=>Math.abs(v-this.arc[i])>6)||at.sides.some((v,i)=>v!==this.sides[i])) this.ask();
+    if(at.arc.some((v,i)=>Math.abs(v-this.arc[i])>6)||at.sides.some((v,i)=>v!==this.sides[i])||!this.clouded(this.ratio)) this.ask();
   }
 
   static styles=css`
@@ -157,8 +195,15 @@ export class HestiaWeatherScene extends LitElement implements SceneProps {
     .cl{position:absolute;inset:0;container-type:size;overflow:hidden}.cl:empty{display:none}.cl>div{position:absolute;inset:0;--z0:var(--nw-zone,40%);--zn:var(--nw-zone-n,40);--hh:clamp(36px,22%,62px)}.cl>div>*{position:absolute;display:block}
     @container (max-width:650px){.cl>div{--z0:var(--nw-zone,0%);--zn:var(--nw-zone-n,0)}}
     .cl.bare>div{--hh:0px}
-    .cloud,.scud{aspect-ratio:180/124;overflow:visible}.cloud{animation:drift 28s ease-in-out infinite alternate}.scud{left:0;opacity:.92;animation:scud 10s linear infinite}
-    .ceiling{left:0;right:0;top:0;height:60%;background:linear-gradient(180deg,rgba(20,22,26,.42),rgba(20,22,26,0))}.ceiling.dark{height:78%;background:linear-gradient(180deg,rgba(12,13,17,.7),rgba(12,13,17,.28) 55%,rgba(12,13,17,0))}
+    /* The clouds: two still rows and one that drifts, or a few lone ones. coming, going: while the weather changes, each cloud takes its turn (--at). */
+    .band{position:absolute;inset:0}.band>*,.cl>div>div>*{position:absolute;display:block;overflow:visible}
+    .cl>div>.row{inset:0 -11cqh auto;height:70cqh;overflow:clip;animation:row 60s ease-in-out infinite alternate}.cl.bare>div>.row{height:100cqh}.row>.band{left:11cqh}@keyframes row{from{transform:translateX(-10cqh)}to{transform:translateX(10cqh)}}
+    .lone{width:0;height:0;animation:drift 28s ease-in-out infinite alternate}
+    .one{transform-origin:50% 85%}.coming .one{animation:form 4s var(--at) cubic-bezier(.3,0,.3,1) both}.going .one{animation:fade 4s var(--at) ease-in both}
+    .going>:not(.row,.band,.lone){animation:melt 3s both}
+    @keyframes form{from{transform:scale(.6);opacity:0}50%{opacity:1}to{transform:none;opacity:1}}@keyframes fade{from{transform:none;opacity:1}to{transform:scale(.82);opacity:0}}
+    .melt{animation:melt 7s ease-in-out both}.rise{animation:rise 7s ease-in-out}@keyframes melt{to{opacity:0}}@keyframes rise{from{opacity:0}}
+    .shred{left:0;overflow:visible;opacity:.7;animation:shred 40s linear infinite}@keyframes shred{from{transform:translateX(-70cqh)}to{transform:translateX(calc(100cqw + 10cqh))}}
     .bolt{bottom:calc(var(--gh) + var(--hh) * .45);aspect-ratio:120/220;transform:translateX(-50%);opacity:0;animation:none 12s linear infinite;overflow:visible}
     .bolt path{fill:none;stroke-linecap:round;stroke-linejoin:round}.bolt .aura{stroke:#9cc8ff;stroke-width:16;stroke-opacity:.18}.bolt .halo{stroke:#dcecff;stroke-width:6.5;stroke-opacity:.5}.bolt .core{stroke:#fff;stroke-width:2.6}
     .sky-lit {position:absolute;left:0;top:-14%;width:72%;height:84%;margin-left:-36%;opacity:0;animation:lit 12s linear infinite;
@@ -179,7 +224,6 @@ export class HestiaWeatherScene extends LitElement implements SceneProps {
     26.5%,26.9%{transform:translateX(calc((var(--zn) + (100 - var(--zn)) * 0.93) * 1cqw));opacity:0;}27.2%{opacity:1;}28%{opacity:.3;}28.7%{opacity:1;}31%{transform:translateX(calc((var(--zn) + (100 - var(--zn)) * 0.93) * 1cqw));opacity:0;}
     61.5%,61.9%{transform:translateX(calc((var(--zn) + (100 - var(--zn)) * 0.3) * 1cqw));opacity:0;}62.2%{opacity:1;}63%{opacity:.3;}63.7%{opacity:1;}66.5%{transform:translateX(calc((var(--zn) + (100 - var(--zn)) * 0.3) * 1cqw));opacity:0;}
     90.5%,90.9%{transform:translateX(calc((var(--zn) + (100 - var(--zn)) * 0.12) * 1cqw));opacity:0;}91.2%{opacity:.75;}92%{opacity:.2;}93.6%,100%{transform:translateX(calc((var(--zn) + (100 - var(--zn)) * 0.12) * 1cqw));opacity:0;}}
-    @keyframes scud {from{transform:translateX(-160px);}to{transform:translateX(calc(100cqw + 40px));}}
     @keyframes drift {from{transform:translateX(-18px);}to{transform:translateX(22px);}}
     .fog{background:radial-gradient(closest-side,var(--c) 0 25%,transparent);animation:fog 30s ease-in-out infinite alternate}@keyframes fog{from{transform:translateX(-46px)}to{transform:translateX(46px)}}
     .gu{opacity:0;animation:gu 3s ease-in-out infinite}@keyframes gu{0%{transform:translateX(120px);opacity:0}35%{opacity:var(--o)}65%{opacity:var(--o)}100%{transform:translateX(-160px);opacity:0}}

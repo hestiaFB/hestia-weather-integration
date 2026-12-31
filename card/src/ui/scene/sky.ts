@@ -1,11 +1,12 @@
 /** The sky: the still picture, the clouds and the storm over it, then everything that falls, flies or blows. */
 import { blend, clamp, f, grain, HX, mix, P, rnd, RNG, VH, VW, X0, X1 } from './draw';
+import { clouds, cover, inks } from './clouds';
 import { TONES, type Palette, type SceneProps, type Sky } from './light';
 import { PLACES, tree, umbrella } from './places';
 
 /** The still picture: the sky, its stars, sun and moon, then the place. With clouds it comes in two: they pass between the sky and the land.
- *  arc: where the sun and the moon rise, set and culminate. */
-export function picture(p:SceneProps,o:Sky,q:Palette,u:string,arc:number[]):{sky:string;land:string} {const bare=p.skyOnly,base=bare?238:150;const at=(t:number)=>{const s=Math.sin(Math.PI*clamp(t));return[arc[0]+(arc[1]-arc[0])*clamp(t),base-s*(base-arc[2])];};
+ *  arc: where the sun and the moon rise, set and culminate. apart: in two anyway, while the clouds of the last weather still fade behind the land. */
+export function picture(p:SceneProps,o:Sky,q:Palette,u:string,arc:number[],apart=false):{sky:string;land:string} {const bare=p.skyOnly,base=bare?238:150;const at=(t:number)=>{const s=Math.sin(Math.PI*clamp(t));return[arc[0]+(arc[1]-arc[0])*clamp(t),base-s*(base-arc[2])];};
  const [sx,sy]=o.up?at(o.p):at(o.m);o.flip=(o.up||o.moonUp)?sx>HX+10:false;
  let defs=`<linearGradient id="${u}s" x1="0" y1="0" x2="0" y2="1">${q.sky.map((c,i)=>`<stop offset="${f(i/5*(bare?1.02:.86)*100)/100}" stop-color="${q.F(c,.35+.12*i)}"/>`).join('')}</linearGradient><radialGradient id="${u}hg"><stop offset="0" stop-color="#ffcf7a" stop-opacity=".75"/><stop offset="1" stop-color="#ffcf7a" stop-opacity="0"/></radialGradient><pattern id="${u}gr" width="160" height="160" patternUnits="userSpaceOnUse"><image href="${grain()}" width="160" height="160"/></pattern>`;
  let s=`<rect x="${X0}" width="${X1-X0}" height="${VH}" fill="url(#${u}s)"/>`;const r=RNG(23);
@@ -17,6 +18,7 @@ export function picture(p:SceneProps,o:Sky,q:Palette,u:string,arc:number[]):{sky
  if(o.showMoon&&!(o.showSun&&Math.abs(at(o.m)[0]-sx)<46)){const day=o.up&&o.dusk<.6,[mx,my]=at(o.m),R=day?20:30,F=o.moon,wax=F<.5,g=wax?F:1-F,k=day?.35:.35+.65*o.moonLit;const ph=`M0,-1A1,1 0 0 ${wax?1:0} 0,1A${Math.abs(Math.cos(2*Math.PI*F)).toFixed(3)},1 0 0 ${(g<.25)===wax?0:1} 0,-1Z`;
   if(!day&&!o.showSun)s+=glow(170,q.glowc,f(.4*k*100)/100)+halo(R,k*.6,q.ring);defs+=`<clipPath id="${u}mc"><path d="${ph}"/></clipPath>`;
   s+=`<g transform="translate(${f(mx)},${f(my)}) scale(${R})"${day?' opacity=".6"':''}>${day?'':`<circle r="1" fill="${mix(q.sky[1],'#ffffff',.1)}"/>`}<g clip-path="url(#${u}mc)"><circle r="1" fill="#fbf6e2"/><g fill="#d8d0b4" opacity=".55"><circle cx="-.33" cy="-.26" r=".2"/><circle cx=".4" cy=".22" r=".29"/><circle cx="-.2" cy=".55" r=".14"/><circle cx=".25" cy="-.5" r=".12"/></g></g></g>`;}
+ s+=cover(o,inks(o,q,cloudInk(o))['--cover'],u,bare);
  if(o.d==='mist'){let v='';for(const[x,y,w]of[[180,40,260],[360,62,220],[90,74,190],[470,30,210],[-150,52,230],[-330,34,250],[-420,70,200]].filter(([x])=>x>X0-60))v+=`M${x},${y}q${w/2},-9 ${w},0q${-w/2},7 ${-w},0Z`;s+=P(v,'#ffffff',`opacity="${o.up?.42:.14}"`);}
  if(o.d==='veil'){const c=mix(q.sky[4],'#ffffff',o.up?.7:.35),k=o.up?1:.42,R=o.up?30:32,H=R*2.6;
   // high thin cloud: one milky veil over the whole sky, long faint trails in it, and the wide ring it draws around the sun or the moon
@@ -25,7 +27,7 @@ export function picture(p:SceneProps,o:Sky,q:Palette,u:string,arc:number[]):{sky
   if(o.showSun||o.showMoon){const w='#ffffff',i=mix(q.glowc,'#ffd9a8',.4);defs+=`<radialGradient id="${u}vh"><stop offset="0" stop-color="${w}" stop-opacity="${f(k*3.4)/10}"/><stop offset=".45" stop-color="${w}" stop-opacity="${f(k*.8)/10}"/><stop offset=".76" stop-color="${w}" stop-opacity="0"/><stop offset=".84" stop-color="${i}" stop-opacity="${f(k*4.4)/10}"/><stop offset=".89" stop-color="${w}" stop-opacity="${f(k*3.6)/10}"/><stop offset="1" stop-color="${w}" stop-opacity="0"/></radialGradient>`;
    s+=`<circle cx="${f(sx)}" cy="${f(sy)}" r="${f(H)}" fill="url(#${u}vh)"/>`;}}
  if(o.dusk>.3&&o.open&&!o.fog&&o.evening&&o.up){let b='';for(let i=0;i<4;i++)b+=`<rect x="${f(sx-70+rnd(i,55)*80)}" y="${f(sy-6+i*7)}" width="${f(30+rnd(i,56)*80)}" height="2.6" rx="1.3" opacity="${f(.3+rnd(i,57)*.3)}"/>`;s+=`<g fill="#ffe0b0">${b}</g>`;}
- const dim=o.dark>.6&&o.up?(o.dark-.6)*.4:0,split=o.clouded&&!bare;let sky='';
+ const dim=o.dark>.6&&o.up?(o.dark-.6)*.4:0,split=(o.clouded||apart)&&!bare;let sky='';
  if(split){sky=s+(dim?`<rect x="${X0}" width="${X1-X0}" height="${VH}" fill="#2a2c44" opacity="${f(dim*100)/100}"/>`:'');s='';}
  if(!bare)s+=(PLACES[p.place]||PLACES.countryside)(q,o,u,sx);
  if(!bare&&o.rain&&!o.freezing&&!o.drizzle&&o.sc<.3)s+=`<g fill="${mix(q.sky[4],'#ffffff',.25)}" opacity=".4"><ellipse cx="${HX-122}" cy="230" rx="26" ry="2.6"/><ellipse cx="${HX+96}" cy="226" rx="20" ry="2"/><ellipse cx="${HX-34}" cy="235" rx="14" ry="1.6"/></g>`;
@@ -35,23 +37,11 @@ export function picture(p:SceneProps,o:Sky,q:Palette,u:string,arc:number[]):{sky
  s+=`<rect x="${X0}" width="${X1-X0}" height="${VH}" fill="url(#${u}gr)"/>`;
  const pic=(d:string,c:string)=>`<svg class="pic" viewBox="${X0} 0 ${X1-X0} ${VH}" preserveAspectRatio="none" aria-hidden="true">${d}${c}</svg>`;defs=`<defs>${defs}</defs>`;
  return split?{sky:pic(defs,sky),land:pic('',s)}:{sky:pic(defs,s),land:''};}
-const CLOUD_REAR0='M40 112C20 112 6 99 6 80C6 63 18 51 34 48C35 26 51 9 72 9C92 9 107 22 110 40C116 37 122 35 129 35C153 35 173 52 173 76C173 96 158 110 140 111C132 118 114 120 104 114C94 120 73 120 64 114C56 119 45 118 40 112Z';
-const CLOUD_NEAR0='M38 114C25 114 17 105 17 93C17 81 26 73 37 72C39 58 50 49 63 49C77 49 88 59 89 72C105 69 121 79 121 93C121 105 112 113 98 114C90 120 76 121 68 116C60 121 45 120 38 114Z';
-// three clouds: a towering cumulus, a long flat bank, a round puff
-const CLOUDS=[[CLOUD_REAR0,CLOUD_NEAR0],
-  ['M30 110C14 110 4 100 4 88C4 76 13 67 25 66C27 50 41 38 58 38C68 38 77 42 83 49C90 36 104 28 120 28C142 28 160 44 162 64C171 67 177 76 177 87C177 100 167 110 153 110C144 116 128 117 118 112C106 118 88 118 78 112C66 118 42 117 30 110Z',
-   'M44 114C32 114 24 106 24 96C24 86 32 79 42 78C45 67 55 60 67 60C78 60 87 66 91 75C95 72 100 71 105 71C119 71 130 81 131 94C139 96 144 102 144 109C138 116 126 117 118 113C108 118 92 118 84 113C74 118 54 118 44 114Z'],
-  ['M46 112C26 112 12 99 12 82C12 68 21 57 34 53C33 30 50 12 74 12C91 12 105 21 112 35C117 33 122 32 128 32C150 32 168 49 168 71C168 94 151 110 130 111C120 118 102 118 92 112C80 118 58 118 46 112Z',
-   'M56 116C42 116 32 106 32 94C32 83 40 74 51 72C54 60 65 52 78 52C92 52 103 61 106 74C118 74 128 83 128 95C128 107 118 116 105 116C96 120 84 120 78 116C70 120 62 119 56 116Z']];
 const BOLTS=['M58 0 43 40 61 52 35 88 49 97 24 144 37 151 12 217M43 40 23 56 34 67 17 91M35 88 72 107 64 121 88 147',
   'M42 0 62 35 48 52 81 87 67 102 92 153 80 171 104 216M62 35 85 40 81 58 105 80M81 87 58 104 66 118 44 140',
   'M70 0 52 30 66 44 40 78 58 86 30 130 44 136 26 190 34 196 22 218M52 30 34 42 40 56M40 78 18 96 26 108 10 124'];
 /** Three strikes of one 12 s sequence: animation, place along the sky, shape, height in %. Never more than two flashes in a second (photosensitivity limit: three). */
 const STRIKES:[string,number,number,number][]=[['sA',.12,0,58],['sB',.93,1,52],['sC',.3,2,66]];
-/** The clouds of each sky: place, top (cqh), width (for a scene 280 px high), opacity, shape. */
-const SETS={few:[[.64,6,124,.95,1],[.92,17,82,.7,2]],partly:[[.16,3,172,.95,0],[.46,18,108,.78,1],[.7,6,150,1,2],[.97,21,92,.72,0]],
- cloudy:[[0,0,204,1,1],[.25,14,138,.84,2],[.5,2,190,1,0],[.73,16,126,.84,1],[.96,3,180,1,2]],
- closed:[[-.06,-13,272,1,2],[.2,-6,238,1,0],[.46,-15,292,1,1],[.72,-7,246,1,2],[1,-12,268,1,0],[.1,12,172,.92,1],[.58,14,182,.92,0],[.9,13,162,.92,2]]};
 // ── the clouds and the storm: they pass between the sky and the land ──
 /** Their two greys: the mass behind, the lump in front. */
 export function cloudInk(o:Sky){const s=o.closed&&o.storm?.6:o.closed?.7:o.grey?.86:1,b=o.up?s:.33+(o.open&&o.moonUp?.1*o.moonLit:0),L=b+(.66*Math.max(s,.85)-b)*o.dusk,w=o.open?o.dusk:0;
@@ -61,13 +51,9 @@ export function cloudInk(o:Sky){const s=o.closed&&o.storm?.6:o.closed?.7:o.grey?
 export function twinkling(o:Sky){let s='';
  if(!o.up&&o.open&&!o.fog&&o.d!=='veil'&&o.dusk<.7)for(const[x,y,z,i]of[[318,18,6,0],[596,64,7,1],[452,20,5,2]])s+=`<svg class="tw" style="left:${x}px;top:${y}px;animation-delay:${-i*1.3}s" width="${z*2}" height="${z*2}" viewBox="-1 -1 2 2"><path d="M0,-1Q0,0 1,0Q0,0 0,1Q0,0 -1,0Q0,0 0,-1Z" fill="#fff6dc"/></svg>`;
  return s;}
-export function clouding(o:Sky,u:string,low:boolean){if(!o.clouded)return'';let s='';const X=(x:number)=>`calc(var(--z0) + (100% - var(--z0)) * ${x})`;
- if(o.closed)s+=`<i class="ceiling${o.storm?' dark':''}"></i>`;
- SETS[o.closed?'closed':o.d==='few'?'few':o.grey?'cloudy':'partly'].filter((_,i,a)=>!low||i<a.length/2).forEach(([x,top,w,op,k],i)=>{const W=`min(${w}px,${(w/2.8).toFixed(1)}cqh)`,[a,b]=CLOUDS[k];
-  s+=`<svg class="cloud" style="left:${X(x)};top:${top}cqh;width:${W};margin-left:calc(${W} / -2);opacity:${op};animation-duration:${o.windy?6+i%4*1.5:o.storm?12+(i*5)%9:22+(i*7)%19}s;animation-delay:${-i*4.3}s" viewBox="0 0 180 124" aria-hidden="true"><defs><linearGradient id="${u}n${i}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".34"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset=".6" stop-color="#16202c" stop-opacity="0"/><stop offset="1" stop-color="#16202c" stop-opacity=".26"/></linearGradient></defs><g${rnd(i,31)<.5?' transform="translate(180 0) scale(-1 1)"':''}><path fill="var(--cl1)" d="${a}"/><path fill="url(#${u}n${i})" d="${a}"/><path fill="var(--cl2)" d="${b}"/><path fill="url(#${u}n${i})" d="${b}"/></g></svg>`;});
+export function clouding(o:Sky,u:string,low:boolean,ratio:number,bare:boolean){if(!o.clouded)return'';let s=clouds(o,u,low,ratio,bare);const X=(x:number)=>`calc(var(--z0) + (100% - var(--z0)) * ${x})`;
  if(o.storm)s+='<i class="sky-lit"></i>';
  if(o.bolts)s+=STRIKES.slice(0,low?1:3).map(([k,x,b,h])=>`<svg class="bolt" style="left:${X(x)};height:${h}%;animation-name:${k}" viewBox="0 0 120 220" preserveAspectRatio="none" aria-hidden="true"><path class="aura" d="${BOLTS[b]}"/><path class="halo" d="${BOLTS[b]}"/><path class="core" d="${BOLTS[b]}"/></svg>`).join('')+'<i class="hit"></i>';
- if(o.storm&&o.closed&&!low)s+=[0,1].map(i=>`<svg class="scud" style="top:${[16,27][i]}cqh;width:min(${[128,96][i]}px,${[46,34][i]}cqh);animation-duration:${[40,56][i]}s;animation-delay:${[-14,-36][i]}s" viewBox="0 0 180 124" aria-hidden="true"><g${i?' transform="translate(180 0) scale(-1 1)"':''}><path fill="var(--cl1)" d="${CLOUDS[1][0]}"/><path fill="var(--cl1)" fill-opacity=".7" d="${CLOUDS[1][1]}"/></g></svg>`).join('');
  return s;}
 /** What moves in front: birds, bending trees, smoke, rain, snow, hail, fog, wind. Each is a small element animated by transform and opacity only. */
 export function moving(p:SceneProps,o:Sky,q:Palette,u:string,low:boolean){let s='';const slant=o.windy?(o.gale?32:24):o.breeze?16:o.heavy?14:9,wide=(X1-X0)/VW,some=(n:number)=>Math.ceil(n*(low?.55:1)*Math.min(wide,1.6)),drop=q.F(mix(q.T('#ffffff'),'#ffffff',.35),.2);
