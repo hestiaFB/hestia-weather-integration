@@ -4,6 +4,7 @@ import { state } from 'lit/decorators.js';
 import { define } from './define';
 import { dateFormat } from '../intl-cache';
 import { currentLocale } from '../i18n';
+import { inHome } from '../home-time';
 
 @define('hestia-clock')
 export class HestiaClock extends LitElement {
@@ -21,7 +22,7 @@ export class HestiaClock extends LitElement {
   };
 
   protected render() {
-    return html`<time datetime=${this.now.toISOString()}>${dateFormat(currentLocale(), { hour: '2-digit', minute: '2-digit' }).format(this.now)}</time>`;
+    return html`<time datetime=${this.now.toISOString()}>${dateFormat(currentLocale(), inHome({ hour: '2-digit', minute: '2-digit' })).format(this.now)}</time>`;
   }
 
   static styles = css`
