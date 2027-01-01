@@ -27,9 +27,9 @@ from homeassistant.helpers.storage import Store
 
 from .engine import legacy
 
-SOCLE_VERSION = (1, 30)
+SOCLE_VERSION = (1, 31)
 # Which copy of a same version is the newest: written by copier.sh when the socle changes (EMPREINTE), equal in ui.ts.
-SOCLE_BUILD = "20261230.2201"
+SOCLE_BUILD = "20261231.1208"
 # 1.1: an optional `tab`, the tab's own name when it is not the brick's (« Météo » for Hestia Weather).
 # 1.2: async_register_card, the brick's card on every dashboard, also as a dashboard resource.
 # 1.3: the home page says « À découvrir » and « Voir » for the bricks not installed (same contract as 1.2).
@@ -89,7 +89,7 @@ SOCLE_BUILD = "20261230.2201"
 #       malgré lui », a visual add-on of Hestia Weather). No door, no place on the map of the bricks nor in their state:
 #       one line under « Compléments » on the home page, one link in its brick's menu. An older copy shows it as a brick.
 # The shell's custom element carries its version: two copies never fight over one name.
-ELEMENT = "hestia-socle-1-30"
+ELEMENT = "hestia-socle-1-31"
 KEY = "hestia_socle"
 STORE_VERSION = 1
 PANEL = "hestia"
