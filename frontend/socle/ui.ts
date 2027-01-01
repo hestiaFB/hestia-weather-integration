@@ -10,7 +10,7 @@ export {t,fr,setLanguage,addDictionary,currentLanguage,currentLocale,wordsReady}
 
 // This copy's socle: the same version as socle.py, and the build copier.sh writes when the socle changes.
 export const SOCLE:readonly [number,number]=[1,30];
-export const SOCLE_BUILD='20261230.2201';
+export const SOCLE_BUILD='20270101.1445';
 // Newer or equal: the version first, then the build. Another major version is never mixed in.
 export const sameOrNewer=(a:{SOCLE:readonly number[];SOCLE_BUILD:string},b:{SOCLE:readonly number[];SOCLE_BUILD:string})=>
  a.SOCLE[0]===b.SOCLE[0]&&(a.SOCLE[1]!==b.SOCLE[1]?a.SOCLE[1]>b.SOCLE[1]:a.SOCLE_BUILD>=b.SOCLE_BUILD);
@@ -58,7 +58,8 @@ class HestiaHelp extends LitElement {
   .help-button{color:var(--nk-help-accent,#a1c9e8);text-align:left}.help-button svg{width:16px;height:16px;flex-shrink:0}button span{text-decoration:none}
   @media(hover:hover) and (pointer:fine){button:hover{background:color-mix(in srgb,currentColor 10%,transparent)}}button[aria-expanded=true]{color:var(--nk-help-accent,#a1c9e8);background:color-mix(in srgb,currentColor 10%,transparent)}
   :focus-visible{outline:2px solid var(--nk-help-accent,#a1c9e8);outline-offset:2px}
-  [popover]{position:fixed;inset:auto;margin:0;width:min(360px,calc(100vw - 24px));max-height:min(440px,calc(100dvh - 24px));overflow:auto;padding:16px 18px;color:var(--primary-text-color,#edf1f7);background:var(--ha-card-background,var(--card-background-color,#222932));border:1px solid var(--nk-border,var(--divider-color,#657386));border-radius:22px;box-shadow:0 8px 28px #0003}
+  /* A theme may make cards see-through (ha-card-background: transparent, Frosted Glass): what floats above the page keeps a solid background. */
+  [popover]{position:fixed;inset:auto;margin:0;width:min(360px,calc(100vw - 24px));max-height:min(440px,calc(100dvh - 24px));overflow:auto;padding:16px 18px;color:var(--primary-text-color,#edf1f7);background:var(--card-background-color,#222932);border:1px solid var(--nk-border,var(--divider-color,#657386));border-radius:22px;box-shadow:0 8px 28px #0003}
   .help-head{display:flex;align-items:center;gap:8px;font-size:var(--nw-fs-text,14px)}.help-head strong{flex:1}.help-head button{margin:-8px -10px -8px 0;flex-shrink:0}
   .help-content{margin-top:10px}.help-content p{margin:8px 0}.help-content p:first-child{margin-top:0}.help-content p:last-child{margin-bottom:0}.help-content ul{margin:0;padding-left:18px}.help-content li+li{margin-top:8px}
   a{color:var(--nk-help-accent,#a1c9e8);text-underline-offset:3px}
@@ -369,7 +370,7 @@ export const pageStyles=css`${motion}
  .nk-row-val select,.nk-row-val input:not([type=checkbox]):not([type=radio]){width:auto;max-width:240px;margin:0;min-height:38px;padding:6px 10px}
  .nk-row-val input[type=number]{width:84px;flex:0 0 auto;text-align:right}.nk-row-val:has(input[type=number]){flex-wrap:nowrap;white-space:nowrap}.nk-row-val:has(ha-selector,ha-entity-picker){flex:1 1 300px;max-width:460px}.nk-row-val ha-selector,.nk-row-val ha-entity-picker{flex:1;min-width:0;display:block}
  .nk-row.todo .nk-row-lab>b,.nk-row.todo .nk-row-lab>strong{color:var(--nk-todo)}.nk-chev{color:var(--nk-muted);font-size:var(--nw-fs-title,17px)}
- .nk-savebar{position:fixed;left:50%;bottom:20px;transform:translate(-50%,180%);transition:transform var(--h-exit) var(--h-ease-out);z-index:20;bottom:calc(20px + env(safe-area-inset-bottom,0px));display:flex;align-items:center;gap:10px;padding:8px 8px 8px 18px;border:1px solid var(--nk-border);border-radius:999px;background:var(--nk-surface);box-shadow:0 12px 36px rgba(0,0,0,.35);max-width:calc(100% - 32px);width:max-content}
+ .nk-savebar{position:fixed;left:50%;bottom:20px;transform:translate(-50%,180%);transition:transform var(--h-exit) var(--h-ease-out);z-index:20;bottom:calc(20px + env(safe-area-inset-bottom,0px));display:flex;align-items:center;gap:10px;padding:8px 8px 8px 18px;border:1px solid var(--nk-border);border-radius:999px;background:var(--card-background-color,#222932);box-shadow:0 12px 36px rgba(0,0,0,.35);max-width:calc(100% - 32px);width:max-content}
  .nk-tabs{display:flex;gap:4px;border-bottom:1px solid var(--nk-border);margin:0 0 22px;overflow-x:auto;scrollbar-width:none}
  .nk-tabs button{border:0;border-radius:0;background:none;min-height:0;padding:10px;font:inherit;font-size:var(--nw-fs-text,14px);font-weight:500;color:var(--nk-muted);border-bottom:2px solid transparent;white-space:nowrap;cursor:pointer;margin:0}
  .nk-tabs button[aria-selected="true"]{color:var(--primary-text-color);border-bottom-color:var(--primary-text-color);font-weight:600}
