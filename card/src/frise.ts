@@ -2,6 +2,7 @@
 // the points measured now gathered in one label, the hours under the track. The drawing is in ui/frise.ts.
 import type { AlertPoint, Slot, TickerPoint } from './view';
 import { hourText, t } from './i18n';
+import { homeClock } from './home-time';
 
 const HOUR = 3600;
 /** A forecast point less than 20 minutes away is « now ». */
@@ -45,7 +46,7 @@ export function buildFrise(points: TickerPoint[], alerts: AlertPoint[], hours: S
   const span = Math.max(SHORTEST, Math.min(LONGEST, last ? last.time + HOUR - now : LONGEST));
   const x = (t: number) => Math.max(0, Math.min(1, (t - now) / span));
   // A point the integration could not date (an older version, the air today) is a point of now.
-  const timed = (at?: number, clock?: string) => ({ at, clock: clock ?? (at === undefined ? '' : hourLabel(new Date(at * 1000).getHours())), now: at === undefined || at <= now + SOON });
+  const timed = (at?: number, clock?: string) => ({ at, clock: clock ?? (at === undefined ? '' : hourLabel(homeClock(new Date(at * 1000)).h)), now: at === undefined || at <= now + SOON });
   const point = (p: TickerPoint): FriseItem => ({ label: p.label, icon: p.icon, text: p.text, theme: p.theme,
     alert: p.alert ? level(p.level) : p.level >= 2 ? level(p.level) : undefined, ...timed(p.at, p.clock) });
   const measured = alerts.filter(a => !a.official).map((a): FriseItem => ({ label: a.label ?? t('Maintenant'), icon: a.icon, text: a.text, theme: a.theme, alert: level(a.level), ...timed(a.at, a.clock) }));

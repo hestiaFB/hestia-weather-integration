@@ -102,6 +102,10 @@ try {
   const dialog = await inCard(root => { const d = root.querySelector('dialog'); return { open: d?.open, sections: [...d.querySelectorAll('.fm-section h2')].map(h => h.textContent), tile: root.querySelector('.nw-tilecard').classList.contains('open') }; });
   assert.deepEqual(dialog, { open: true, sections: ['Aujourd’hui', 'Prévisions'], tile: true }, 'Long press opens the full card, the tile stays as it was');
   report.dialogScreenshot = `${out}/qa-dialog.png`; await page.screenshot({ path: report.dialogScreenshot });
+  // A theme whose cards are see-through (Frosted Glass: ha-card-background transparent) keeps a solid window (issue #82).
+  const see = await inCard(root => { const host = root.host; host.style.setProperty('--ha-card-background', 'transparent');
+    const bg = getComputedStyle(root.querySelector('dialog')).backgroundColor; host.style.removeProperty('--ha-card-background'); return bg; });
+  assert.ok(!/^(transparent|rgba\(0, 0, 0, 0\))$/.test(see), `The full card stays solid with a transparent card background (${see})`);
   // A value opens its sensor's details, after closing the window (Home Assistant's window would be hidden under it).
   const detail = await page.evaluate(async () => {
     const card = document.querySelector('hestia-weather-card'); let id;

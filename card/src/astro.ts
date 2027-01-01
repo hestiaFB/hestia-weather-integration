@@ -15,6 +15,8 @@
  * HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
  * ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
+import { homeClock, homeMidnight, homeZone } from './home-time';
+
 const PI = Math.PI, rad = PI / 180, DAY = 864e5, J1970 = 2440588, J2000 = 2451545, e = rad * 23.4397;
 const toJulian = (d: Date) => d.valueOf() / DAY - .5 + J1970;
 const fromJulian = (j: number) => new Date((j + .5 - J1970) * DAY);
@@ -71,7 +73,7 @@ export function moonIllumination(date: Date) {
 }
 /** Moonrise and moonset on the local day of `date`; either may be missing (the moon does not rise or set that day). */
 export function moonTimes(date: Date, lat: number, lng: number): { rise?: Date; set?: Date } {
-  const t = new Date(date); t.setHours(0, 0, 0, 0);
+  const t = homeMidnight(date);
   const hc = .133 * rad, at = (h: number) => moonAltitude(new Date(t.valueOf() + h * 36e5), lat, lng) - hc;
   let h0 = at(0), rise: number | undefined, set: number | undefined;
   for (let i = 1; i <= 24; i += 2) {
@@ -106,7 +108,7 @@ export interface AstroView {
  *  and the next full and new moons cost some 1 500 steps. Shared by every card of the page. */
 const memo = new Map<string, AstroView>();
 export function astro(now: Date, lat: number, lon: number): AstroView {
-  const key = `${lat}|${lon}|${Math.floor(now.valueOf() / 6e4)}`;
+  const key = `${lat}|${lon}|${homeZone() ?? ''}|${Math.floor(now.valueOf() / 6e4)}`;
   let view = memo.get(key);
   if (!view) {
     if (memo.size > 8) memo.clear();
@@ -119,7 +121,7 @@ function compute(now: Date, lat: number, lon: number): AstroView {
   const span = (s: SunTimes) => s.sunrise && s.sunset ? (s.sunset.valueOf() - s.sunrise.valueOf()) / 6e4 : undefined;
   const dayLength = span(today), before = span(yesterday);
   const sunAlt = sunAltitude(now, lat, lon), ill = moonIllumination(now), mt = moonTimes(now, lat, lon);
-  const midnight = new Date(now); midnight.setHours(0, 0, 0, 0);
+  const midnight = homeMidnight(now);
   const path = (f: (d: Date, la: number, lo: number) => number) => Array.from({ length: 49 }, (_, i) => f(new Date(midnight.valueOf() + i * 18e5), lat, lon) / rad);
   return { now, sunPath: path(sunAltitude), moonPath: path(moonAltitude),
     sun: { ...today, altitude: sunAlt / rad, up: sunAlt > -.833 * rad, dayLength, dayChange: dayLength !== undefined && before !== undefined ? dayLength - before : undefined },
@@ -128,4 +130,4 @@ function compute(now: Date, lat: number, lon: number): AstroView {
 /** How much of the moon is lit (0 to 1) for its phase (0 new, .5 full). */
 export const litOf = (phase: number) => (1 - Math.cos(2 * Math.PI * phase)) / 2;
 /** A date as a decimal local hour (7.5 for 7 h 30). */
-export const hourOf = (d?: Date) => d ? d.getHours() + d.getMinutes() / 60 : undefined;
+export const hourOf = (d?: Date) => { if (!d) return undefined; const { h, m } = homeClock(d); return h + m / 60; };

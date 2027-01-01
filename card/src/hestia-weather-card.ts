@@ -12,6 +12,7 @@ import { heroStyles } from './views/hero';
 import { todayStyles } from './views/today';
 import { sunStyles } from './views/sun';
 import { astro, hourOf, type AstroView } from './astro';
+import { setHomeZone } from './home-time';
 import { forecastStyles } from './views/forecasts';
 import { airStyles } from './views/air';
 import { lightningStyles } from './views/lightning';
@@ -140,7 +141,8 @@ export class HestiaWeatherCard extends LitElement {
   }
   /** The sun and the moon for the place of Home Assistant, now; undefined while its latitude is unknown. */
   private astroNow(): AstroView | undefined {
-    const c = (this.hass as unknown as { config?: { latitude?: number; longitude?: number } } | undefined)?.config;
+    const c = (this.hass as unknown as { config?: { latitude?: number; longitude?: number; time_zone?: string } } | undefined)?.config;
+    setHomeZone(c?.time_zone);
     if (typeof c?.latitude !== 'number' || typeof c?.longitude !== 'number') return undefined;
     // Asked at every state change of Home Assistant: worked out once a minute.
     const now = new Date(), key = `${Math.floor(+now / 60000)}|${c.latitude}|${c.longitude}`;
@@ -317,6 +319,8 @@ export class HestiaWeatherCard extends LitElement {
 
   protected render() {
     if (!this.config) return nothing;
+    // Every hour the card works out is written in the home's time zone (issue #83).
+    setHomeZone((this.hass as unknown as { config?: { time_zone?: string } } | undefined)?.config?.time_zone);
     if (this.problem && !this.view) return this.renderProblem(PROBLEMS[this.problem]);
     // The Records card draws the records alone: it does not wait for the view.
     // Records does not wait for the weather view; with it, its window (« météo complète ») can open over the page.
@@ -536,7 +540,8 @@ export class HestiaWeatherCard extends LitElement {
     .nw-problem .links { display:flex; flex-wrap:wrap; gap:8px; }
     .nw-problem .failure { color:var(--nw-fg); font-family:ui-monospace, SFMono-Regular, Menlo, monospace; font-size:var(--nw-fs-small); word-break:break-word; }
     .nw-problem a.second { background:none; color:var(--nw-accent); box-shadow:inset 0 0 0 1px var(--nw-line); }
-    dialog.nw-dialog { border:0; padding:0; width:min(1180px, 96vw); max-height:92vh; border-radius:16px; overflow:auto; overscroll-behavior:contain;
+    /* A theme may make cards see-through (ha-card-background: transparent): the window keeps a solid background (issue #82). */
+    dialog.nw-dialog { --nw-bg:var(--card-background-color, var(--primary-background-color, #fff)); border:0; padding:0; width:min(1180px, 96vw); max-height:92vh; border-radius:16px; overflow:auto; overscroll-behavior:contain;
       background:var(--nw-bg); color:var(--nw-fg); box-shadow:0 24px 80px #0005; }
     dialog.nw-dialog::backdrop { background:#0b1520aa; backdrop-filter:blur(2px); }
     .nw-dialog > header { position:sticky; top:0; z-index:3; display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 14px;

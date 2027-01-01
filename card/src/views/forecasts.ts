@@ -127,7 +127,7 @@ export const forecastStyles = css`
   .fc-bar { position:absolute; bottom:0; width:10px; border-radius:3px; background:var(--nw-rain); }
   .fc-dot { position:absolute; width:10px; height:10px; margin:-5px 0 0 -5px; box-sizing:border-box; border-radius:50%; background:var(--nw-bg); border:2px solid var(--nw-fg); }
   .fc-scrub { position:absolute; top:0; height:150px; width:2px; margin-left:-1px; background:var(--nw-fg); opacity:0; transition:opacity .15s; pointer-events:none; }
-  .fc-tip { position:absolute; top:-6px; translate:-50% 0; white-space:nowrap; font-size:var(--nw-fs-small); font-weight:650; padding:4px 9px; border-radius:10px;
+  .fc-tip { --nw-bg:var(--card-background-color, var(--primary-background-color, #fff)); position:absolute; top:-6px; translate:-50% 0; white-space:nowrap; font-size:var(--nw-fs-small); font-weight:650; padding:4px 9px; border-radius:10px;
     background:var(--nw-fg); color:var(--nw-bg); pointer-events:none; opacity:0; transition:opacity .15s; }
   .fc.scrubbing .fc-scrub { opacity:.8; } .fc.scrubbing .fc-tip { opacity:1; }
   /* Each tick sits exactly under its point of the curve: the hour, then its sky. */

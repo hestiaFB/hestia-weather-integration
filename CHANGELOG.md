@@ -1,3 +1,10 @@
+## 4.10.1 — Les heures de la maison
+
+### 🐛 Corrections
+- Lever et coucher du soleil et de la lune à l’heure de la maison, même vus d’un autre fuseau (#86)
+- Durée du jour : « 9 h 00 » au lieu de « 8 h 60 » (#86)
+- Fenêtre « météo complète », bulles « i » et étiquette des courbes lisibles avec un thème aux cartes transparentes (#86)
+
 ## 4.10.0 — De nouveaux nuages, et moins de réglages
 
 ### 🚀 Nouveautés

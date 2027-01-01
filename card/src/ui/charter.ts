@@ -153,7 +153,8 @@ export const pieces = css`
   .nw-details p { margin:8px 0 0; }
 
   /* The « i » button comes from the shared charter (hestia-charte); its explanation bubble: one sentence, then an example. */
-  .nw-pop { position:fixed; inset:auto; margin:0; width:min(320px, calc(100vw - 24px)); max-height:min(70vh, 480px); overflow:auto; box-sizing:border-box;
+  /* What floats above the page needs a solid background, even with a theme whose cards are see-through (issue #82). */
+  .nw-pop { --nw-bg:var(--card-background-color, var(--primary-background-color, #fff)); position:fixed; inset:auto; margin:0; width:min(320px, calc(100vw - 24px)); max-height:min(70vh, 480px); overflow:auto; box-sizing:border-box;
     padding:12px 14px; border-radius:var(--nw-radius); border:1px solid var(--nw-line); background:var(--nw-bg); color:var(--nw-fg);
     box-shadow:0 12px 32px #0b1a2b26; font-size:var(--nw-fs-text); line-height:1.45; font-weight:400;
     white-space:normal; text-align:left; letter-spacing:0; text-transform:none; text-shadow:none; }

@@ -6,16 +6,18 @@ import { currentLanguage, fr, t } from '../i18n';
 import { panelHead } from '../ui/parts';
 import { hourOf, litOf, type AstroView } from '../astro';
 import { dateFormat } from '../intl-cache';
+import { homeClock, inHome } from '../home-time';
 
 /** A time as the card writes it: « 7 h 32 » in French, « 07:32 » elsewhere. */
 export const clock = (d?: Date) => {
   if (!d) return '—';
-  const h = d.getHours(), m = d.getMinutes();
+  const { h, m } = homeClock(d);
   return currentLanguage() === 'fr' ? `${h} h ${String(m).padStart(2, '0')}` : `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
 };
 /** A length in minutes: « 9 h 43 ». */
-const length = (min: number) => { const h = Math.floor(min / 60), m = Math.round(min % 60); return currentLanguage() === 'fr' ? `${h} h ${String(m).padStart(2, '0')}` : `${h}h ${String(m).padStart(2, '0')}m`; };
-const day = (d: Date) => dateFormat(currentLanguage(), { weekday: 'long', day: 'numeric', month: 'long' }).format(d);
+export const length = (min: number) => { const all = Math.round(min), h = Math.floor(all / 60), m = all % 60; // never « 8 h 60 » (issue #85)
+  return currentLanguage() === 'fr' ? `${h} h ${String(m).padStart(2, '0')}` : `${h}h ${String(m).padStart(2, '0')}m`; };
+const day = (d: Date) => dateFormat(currentLanguage(), inHome({ weekday: 'long', day: 'numeric', month: 'long' })).format(d);
 const PHASES: Array<[number, string]> = [[.03, fr('Nouvelle lune')], [.22, fr('Premier croissant')], [.28, fr('Premier quartier')], [.47, fr('Lune gibbeuse croissante')],
   [.53, fr('Pleine lune')], [.72, fr('Lune gibbeuse décroissante')], [.78, fr('Dernier quartier')], [.97, fr('Dernier croissant')], [1.01, fr('Nouvelle lune')]];
 /** Which of the eight phases (0 new … 4 full … 7 waning crescent): the quarters and the full moon last a day or so, the crescents and
